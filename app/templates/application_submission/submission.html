@@ -1,0 +1,72 @@
+{% extends "application_execution/base.html" %}
+{% block title %}Final review: {{ view.state }}{% endblock %}
+{% block content %}
+{% set p = view.preview %}
+<h1>Final submission review <span class="status status-{{ view.state }}" id="submission-state">{{ view.state | replace('_', ' ') }}</span></h1>
+{% if error %}<p class="banner error" role="alert">{{ error }}</p>{% endif %}
+<p class="banner {% if view.state == 'submitted' %}ok{% elif view.state in ['blocked', 'failed_before_submission', 'submission_unknown', 'cancelled'] %}error{% endif %}" id="submission-message">{{ view.message }}</p>
+{% if view.reasons %}<p>Reason codes: {% for r in view.reasons %}<code>{{ r }}</code> {% endfor %}</p>{% endif %}
+{% if view.company %}<p>Application: <strong>{{ view.job_title }}</strong> at <strong>{{ view.company }}</strong> &middot; <code>{{ view.application_url }}</code></p>{% endif %}
+<p class="muted">Execution <code>{{ view.execution_id }}</code> &middot; {% if view.browser_open %}the browser window is open{% else %}the browser has been released{% endif %}. Refreshing this page never submits anything.</p>
+
+{% if view.state == 'awaiting_final_confirmation' and p %}
+<h2>Exactly what will be submitted</h2>
+<dl>
+  <dt>Company</dt><dd id="pv-company">{{ p.company }}</dd>
+  <dt>Job title</dt><dd id="pv-title">{{ p.job_title }}</dd>
+  <dt>Job application URL</dt><dd><code>{{ p.application_url }}</code></dd>
+  <dt>Submission destination</dt><dd><code>{{ p.destination }}</code>{% if p.form_action_host %} (form posts to <code>{{ p.form_action_host }}</code>){% else %} (the form posts to the application page itself){% endif %}</dd>
+  <dt>Native submit control found</dt><dd>&ldquo;{{ p.submit_control_label }}&rdquo; (exactly one, visible and enabled)</dd>
+  <dt>Approved fields filled and read back again just now</dt><dd id="pv-verified">{{ p.verified_filled_count }}</dd>
+  <dt>Resume attachment</dt><dd>{{ p.resume_status }}</dd>
+  <dt>Required fields JobCopilot did not fill</dt><dd id="pv-unresolved">{{ p.unresolved_required | length }}</dd>
+  <dt>Page fingerprint</dt><dd><code>{{ p.page_fingerprint_prefix }}</code></dd>
+</dl>
+
+{% if p.outstanding %}
+<h3>Outstanding items (not filled and verified by JobCopilot)</h3>
+<ul>{% for o in p.outstanding %}<li>{{ o.label or '(no label)' }} <span class="muted">{{ o.control_type }}: {{ o.status | replace('_', ' ') }} ({{ o.reason }})</span></li>{% endfor %}</ul>
+{% endif %}
+{% if p.warnings %}<h3>Warnings and limits</h3><ul>{% for w in p.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+
+<form method="post" action="/submissions/{{ view.submission_id }}/confirm" id="confirm-form">
+  <input type="hidden" name="binding_digest" value="{{ p.binding_digest }}">
+  {% if p.unresolved_required %}
+  <h3>Required fields you must have completed yourself</h3>
+  <p class="muted">JobCopilot did not fill these. Complete each one in the browser window, then tick it. JobCopilot cannot read
+  protected answers; for those your tick is the only evidence.</p>
+  <ul>{% for u in p.unresolved_required %}
+    <li><label><input type="checkbox" name="attested_manual_fields" value="{{ u.attest_key }}"> I completed <strong>{{ u.label or '(no label)' }}</strong> myself <span class="muted">({{ u.control_type }}, {{ u.reason | replace('_', ' ') }})</span></label></li>
+  {% endfor %}</ul>
+  {% endif %}
+  <p><label><input type="checkbox" name="confirm_reviewed" value="yes"> I have reviewed this application in the browser window and on this page.</label></p>
+  <p><label><input type="checkbox" name="confirm_target_correct" value="yes"> The company (<strong>{{ p.company }}</strong>), the role (<strong>{{ p.job_title }}</strong>) and this application are correct.</label></p>
+  <p class="banner error">Submitting is irreversible. JobCopilot will click the submit button once and never retry.</p>
+  <button type="submit" name="confirm_submit" value="yes" id="final-submit">Submit application to {{ p.company }}</button>
+</form>
+{% endif %}
+
+{% if view.state == 'submitted' %}
+<p>Portal evidence: <code>{{ view.evidence_type }}</code> <code>{{ view.evidence_ref }}</code>. Attempt time: {{ view.attempt_at }}. Manually attested fields: {{ view.manual_attested_count }}.</p>
+{% endif %}
+
+{% if view.state == 'submission_unknown' %}
+<h2>Reconcile the outcome yourself</h2>
+<p>Do <strong>not</strong> submit again. Look at the employer portal or your confirmation email, then record what you found.</p>
+<form method="post" action="/submissions/{{ view.submission_id }}/reconcile">
+  <p><label><input type="checkbox" name="confirm" value="yes"> I checked the portal or my confirmation email.</label></p>
+  <button type="submit" name="outcome" value="submitted">It was submitted</button>
+  <button type="submit" name="outcome" value="not_submitted">It was not submitted</button>
+</form>
+{% endif %}
+
+{% if view.state in ['awaiting_final_confirmation', 'ready_for_submission'] %}
+<form method="post" action="/submissions/{{ view.submission_id }}/cancel"><button type="submit">Cancel and release the browser</button></form>
+{% elif view.state == 'blocked' and view.browser_open %}
+<p>The browser window stays open so you can handle the issue. Then check the page again.</p>
+<form method="post" action="/submissions"><input type="hidden" name="execution_id" value="{{ view.execution_id }}"><button type="submit" id="recheck">Check the page again</button></form>
+<form method="post" action="/submissions/{{ view.submission_id }}/cancel"><button type="submit">Release browser</button></form>
+{% elif view.state == 'submission_unknown' and view.browser_open %}
+<form method="post" action="/submissions/{{ view.submission_id }}/cancel"><button type="submit">Release browser</button></form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "application_execution/base.html" %}
+{% block title %}Start controlled filling{% endblock %}
+{% block content %}
+<h1>Start controlled filling</h1>
+<p>Filling needs a valid approval from a completed mapping review. The server verifies it, reopens the reviewed
+Greenhouse page, checks that the live form matches the form you reviewed, and shows a preview. <strong>Nothing is
+changed on the page until you confirm the preview</strong>, and filling never submits the application (submitting is a separate step that needs its own confirmation).</p>
+{% if error %}<p class="banner error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="/executions">
+  <label for="review_id">Completed review id</label>
+  <input type="text" id="review_id" name="review_id" placeholder="review_...">
+  <button type="submit">Verify and open preview</button>
+</form>
+<p class="muted">Or paste an approval artifact (JSON):</p>
+<form method="post" action="/executions">
+  <label for="artifact_json">Approval artifact</label>
+  <textarea id="artifact_json" name="artifact_json" rows="8"></textarea>
+  <button type="submit">Verify and open preview</button>
+</form>
+{% endblock %}

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}JobCopilot history{% endblock %}</title>
+  <link rel="stylesheet" href="/static/review.css">
+</head>
+<body>
+  <header class="top"><strong>JobCopilot</strong> &middot; application history <span class="muted">(local records; nothing here starts, retries or submits anything)</span> <nav class="nav"><a href="/applications">History</a> <a href="/discovery-browser">Scan current page</a> <a href="/reviews/new">New review</a> <a href="/executions/new">Filling</a> <a href="/submissions/new">Submission</a></nav></header>
+  <main class="{% block main_class %}{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

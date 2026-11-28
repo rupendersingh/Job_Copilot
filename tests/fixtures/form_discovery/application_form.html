@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- Synthetic, Greenhouse-like application form for deterministic discovery tests. Contains no real data. -->
+<html>
+<head><title>Synthetic Application Form</title></head>
+<body>
+<form id="application-form" action="/submit-should-never-happen" method="post">
+  <label for="first_name">First Name <span aria-hidden="true">*</span></label>
+  <input id="first_name" name="first_name" type="text" aria-required="true" value="prefilled-user-value">
+
+  <label for="last_name">Last Name *</label>
+  <input id="last_name" name="last_name" type="text">
+
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" required>
+
+  <label for="phone">Phone (optional)</label>
+  <input id="phone" name="phone" type="tel">
+
+  <label for="website">Website</label>
+  <input id="website" name="website" type="url">
+
+  <label for="cover_letter">Cover Letter</label>
+  <textarea id="cover_letter" name="cover_letter" aria-required="false">prefilled-textarea-value</textarea>
+
+  <label for="resume">Resume/CV</label>
+  <input id="resume" name="resume" type="file" accept=".pdf,.docx" required>
+
+  <label for="country">Country</label>
+  <select id="country" name="country" required>
+    <option value="">Select...</option>
+    <option value="in">India</option>
+    <option value="ca" disabled>Canada</option>
+  </select>
+
+  <fieldset>
+    <legend>Are you legally authorized to work in this country? *</legend>
+    <label><input type="radio" name="work_auth" value="yes" required> Yes</label>
+    <label><input type="radio" name="work_auth" value="no"> No</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Preferred work arrangements</legend>
+    <label><input type="checkbox" name="arrangement" value="remote"> Remote</label>
+    <label><input type="checkbox" name="arrangement" value="hybrid"> Hybrid</label>
+  </fieldset>
+
+  <label><input type="checkbox" name="privacy_consent" required> I agree to the privacy notice</label>
+
+  <input type="hidden" name="authenticity_token" value="SECRET_TOKEN_123">
+  <button type="submit">Submit application</button>
+</form>
+<script>
+  window.__events = [];
+  ['input', 'change', 'click', 'submit', 'focusin', 'keydown'].forEach(function (type) {
+    document.addEventListener(type, function () { window.__events.push(type); }, true);
+  });
+</script>
+</body>
+</html>

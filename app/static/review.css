@@ -1,0 +1,42 @@
+:root { --bg:#fafafa; --fg:#1b1f23; --muted:#5b6570; --line:#d8dde3; --card:#fff;
+  --ok:#1a7f37; --warn:#9a6700; --bad:#b42318; --restricted:#6f42c1; --unsupported:#57606a; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14171a; --fg:#e6e9ec; --muted:#9aa5b1; --line:#2c333a; --card:#1c2126; } }
+body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+.top { padding:.6rem 1rem; border-bottom:1px solid var(--line); background:var(--card); }
+main { max-width:60rem; margin:0 auto; padding:1rem; }
+.muted { color:var(--muted); }
+code { font-family:ui-monospace, Consolas, monospace; font-size:.9em; word-break:break-all; }
+.value { background:rgba(127,127,127,.15); padding:.1rem .3rem; border-radius:3px; }
+.banner { padding:.6rem .8rem; border-radius:6px; border:1px solid var(--line); background:var(--card); }
+.banner.error { border-color:var(--bad); }
+.banner.ok { border-color:var(--ok); }
+.summary { display:grid; grid-template-columns:repeat(auto-fit, minmax(7.5rem, 1fr)); gap:.5rem; margin:1rem 0; }
+.summary div { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:.5rem; text-align:center; }
+.summary b { display:block; font-size:1.3rem; } .summary span { color:var(--muted); font-size:.8rem; }
+.group { margin-top:1.5rem; } .count { color:var(--muted); font-weight:normal; }
+.field { background:var(--card); border:1px solid var(--line); border-left-width:5px; border-radius:6px; padding:.7rem .9rem; margin:.6rem 0; }
+.field header { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+.field-pending { border-left-color:var(--warn); } .field-approved, .field-user_corrected { border-left-color:var(--ok); }
+.field-rejected { border-left-color:var(--bad); } .field-restricted { border-left-color:var(--restricted); background:rgba(111,66,193,.07); }
+.field-unsupported { border-left-color:var(--unsupported); border-left-style:dashed; }
+.field-manual_required, .field-manual_chosen, .field-unmapped { border-left-color:var(--muted); border-left-style:double; }
+dl { display:grid; grid-template-columns:9rem 1fr; gap:.2rem .8rem; margin:.5rem 0; } dt { color:var(--muted); } dd { margin:0; }
+.status { font-size:.75rem; padding:.1rem .45rem; border-radius:99px; border:1px solid currentColor; text-transform:capitalize; }
+.status-pending, .status-partially_reviewed { color:var(--warn); } .status-approved, .status-complete { color:var(--ok); }
+.status-user_corrected { color:var(--ok); } .status-rejected, .status-invalidated, .status-expired { color:var(--bad); }
+.status-restricted { color:var(--restricted); } .status-unsupported, .status-manual_required, .status-manual_chosen, .status-unmapped, .status-informational { color:var(--unsupported); }
+.actions { display:flex; flex-wrap:wrap; gap:.5rem; align-items:flex-end; }
+.actions form { display:flex; gap:.4rem; align-items:flex-end; }
+button { font:inherit; padding:.35rem .8rem; cursor:pointer; } button:disabled { cursor:not-allowed; }
+textarea, input[type=text], select { font:inherit; padding:.3rem; max-width:100%; } textarea { width:100%; box-sizing:border-box; }
+pre { overflow:auto; background:rgba(127,127,127,.12); padding:.6rem; }
+@media (max-width:600px) { dl { grid-template-columns:1fr; } }
+/* Milestone 10: history */
+.nav { float:right; } .nav a { margin-left:.8rem; }
+table { border-collapse:collapse; width:100%; margin:.6rem 0; } th, td { text-align:left; vertical-align:top; padding:.35rem .5rem; border-bottom:1px solid var(--line); }
+.status-filled, .status-submitted { color:var(--ok); }
+.status-blocked, .status-failed, .status-cancelled, .status-failed_before_submission, .status-submission_failed, .status-submission_blocked, .status-submission_cancelled, .status-interrupted, .status-not_submitted { color:var(--bad); }
+.status-submission_unknown, .status-partially_filled, .status-awaiting_fill_confirmation, .status-awaiting_final_confirmation, .status-submission_review, .status-submission_confirmed, .status-filling, .status-verification, .status-page_verification, .status-approved, .status-submitting, .status-preparing, .status-ready_for_submission { color:var(--warn); }
+.report-not_reported { color:var(--muted); } .report-reported_submitted { color:var(--ok); } .report-reported_not_submitted { color:var(--bad); }
+main.wide { max-width:80rem; } .table-wrap { overflow-x:auto; } td code { word-break:normal; overflow-wrap:anywhere; }
+@media (max-width:600px) { .nav { float:none; display:block; margin-top:.3rem; } .nav a { margin:0 .8rem 0 0; } }

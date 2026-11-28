@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobCopilot current-page discovery</title><link rel="stylesheet" href="/static/review.css"></head>
+<body><header class="top"><strong>JobCopilot</strong> &middot; Current application page
+<nav><a href="/applications">Application history</a></nav></header><main>
+<h1>Review the current application page</h1>
+<p>Open a posting, then sign in and move to the application page yourself in the new browser.
+Passwords, OTPs and CAPTCHA are handled by you. Scan only when credential entry is finished.</p>
+<form method="post" action="/discovery-browser/open">
+<label for="application_url">Posting URL</label>
+<input id="application_url" name="application_url" type="url" required maxlength="2048">
+<button type="submit">Open discovery browser</button></form>
+<details><summary>Inspect fields without reviewing</summary>
+<form method="post" action="/discovery-browser/scan"><button type="submit">Scan current page</button></form>
+</details>
+<form method="post" action="/discovery-browser/close"><button type="submit">Close discovery browser</button></form>
+<p>Scanning does not reload or navigate. Move between wizard pages yourself, then scan again.
+Choose Review current Workday page to scan it again and review profile proposals for that page.
+Completed reviews can fill approved text fields in this browser. Starting another review, rescanning or closing this browser
+invalidates earlier page approvals.</p>
+<form method="post" action="/discovery-browser/review"><button type="submit">Review current Workday page</button></form>
+<p>Review scans and maps the page in one step; a separate scan is unnecessary.</p>
+{% if fill_result %}
+<h2>Page filling: {{ fill_result.status }}</h2>
+<p>{{ fill_result.manual_count }} unanswered or unsupported field(s) remain for manual handling.
+Inspect the browser before continuing. No Next, Save, Add or Submit button was clicked.</p>
+<table><thead><tr><th>Field</th><th>Result</th><th>Reason</th></tr></thead><tbody>
+{% for field in fill_result.fields %}<tr><td>{{ field.label or 'Unknown label' }}</td>
+<td>{{ field.status }}</td><td>{{ field.reason }}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+{% if message %}<p role="status">{{ message }}</p>{% endif %}
+{% if result %}
+<h2>{{ result.provider|capitalize }} discovery: {{ result.report.discovery_status }}</h2>
+{% for issue in result.report.issues %}<p>{{ issue.code }}: {{ issue.message }}</p>{% endfor %}
+<table><thead><tr><th>Question</th><th>Control</th><th>Required</th><th>Evidence</th><th>Status</th><th>Options / issues</th></tr></thead><tbody>
+{% for field in result.report.fields %}<tr><td>{{ field.label or 'Unknown label' }}</td>
+<td>{{ field.control_type }}</td><td>{{ field.required }}</td><td>{{ field.required_evidence }}</td>
+<td>{{ field.discovery_status }}</td><td>{% for option in field.options %}{{ option.label }}; {% endfor %}
+{% for issue in field.issues %}{{ issue.code }}; {% endfor %}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+</main></body></html>

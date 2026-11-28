@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Synthetic Workday Application Questions</title>
+<!-- Hand-written representative subset from 02-application-questions.json,
+     2026-11-23. Opaque question identifiers replaced with synthetic names.
+     Legends/wrappers simplified; no answers, scripts or functional actions. -->
+<body>
+<div data-automation-id="applyFlowPage">
+  <div data-automation-id="applyFlowPrimaryQuestionsPage">
+    <h3>Application Questions</h3>
+    <div data-automation-id="formField-synthetic-work-authorization">
+      <fieldset><legend>Are you legally authorized to work in this country?*</legend>
+        <div data-automation-id="richText"></div>
+        <button type="button" id="primaryQuestionnaire--synthetic-work-authorization" name="synthetic-work-authorization" aria-haspopup="listbox"></button>
+        <input type="text" hidden>
+      </fieldset>
+    </div>
+    <div data-automation-id="formField-synthetic-relocation">
+      <fieldset><legend>Are you open to relocation?</legend>
+        <div data-automation-id="richText"></div>
+        <button type="button" id="primaryQuestionnaire--synthetic-relocation" name="synthetic-relocation" aria-haspopup="listbox"></button>
+        <input type="text" hidden>
+      </fieldset>
+    </div>
+    <div data-automation-id="formField-synthetic-availability">
+      <fieldset><legend>What is your availability date?*</legend>
+        <div data-automation-id="richText"></div>
+        <div role="group" data-automation-id="dateInputWrapper" id="primaryQuestionnaire--synthetic-availability">
+          <div data-automation-id="dateSectionMonth-display"></div>
+          <input role="spinbutton" data-automation-id="dateSectionMonth-input" id="primaryQuestionnaire--synthetic-availability-dateSectionMonth-input" aria-required="true">
+          <div data-automation-id="dateSectionDay-display"></div>
+          <input role="spinbutton" data-automation-id="dateSectionDay-input" id="primaryQuestionnaire--synthetic-availability-dateSectionDay-input" aria-required="true">
+          <div data-automation-id="dateSectionYear-display"></div>
+          <input role="spinbutton" data-automation-id="dateSectionYear-input" id="primaryQuestionnaire--synthetic-availability-dateSectionYear-input" aria-required="true">
+          <div role="button" data-automation-id="dateIcon"></div>
+        </div>
+      </fieldset>
+    </div>
+    <div data-automation-id="formField-synthetic-current-salary">
+      <fieldset><legend>What is your current salary?</legend>
+        <div data-automation-id="richText"></div>
+        <textarea id="primaryQuestionnaire--synthetic-current-salary" aria-required="false"></textarea>
+      </fieldset>
+    </div>
+    <div data-automation-id="formField-synthetic-salary-expectations">
+      <fieldset><legend>What are your salary expectations?*</legend>
+        <div data-automation-id="richText"></div>
+        <input type="text" id="primaryQuestionnaire--synthetic-salary-expectations" aria-required="true">
+      </fieldset>
+    </div>
+  </div>
+  <div data-automation-id="pageFooter">
+    <button data-automation-id="pageFooterBackButton">Back</button>
+    <button data-automation-id="pageFooterNextButton">Save and Continue</button>
+  </div>
+</div>
+</body>
+</html>

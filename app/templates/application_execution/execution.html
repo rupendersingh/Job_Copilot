@@ -1,0 +1,64 @@
+{% extends "application_execution/base.html" %}
+{% block title %}Filling: {{ view.state }}{% endblock %}
+{% block content %}
+{% set p = view.preview %}
+<h1>Controlled filling <span class="status status-{{ view.state }}">{{ view.state | replace('_', ' ') }}</span></h1>
+{% if error %}<p class="banner error" role="alert">{{ error }}</p>{% endif %}
+<p class="banner {% if view.state == 'completed' %}ok{% elif view.state in ['blocked', 'failed', 'partial', 'cancelled'] %}error{% endif %}">{{ view.message }}</p>
+{% if view.blocked_reasons %}<p>Reason codes: {% for r in view.blocked_reasons %}<code>{{ r }}</code> {% endfor %}</p>{% endif %}
+<p class="muted">{{ view.submission }} {% if view.browser_open %}The browser window is still open for you.{% else %}The browser has been released.{% endif %}</p>
+
+{% if p %}
+<h2>Preview</h2>
+<dl>
+  <dt>Job</dt><dd>{{ p.job_title or 'not identified' }}{% if p.company %} at {{ p.company }}{% endif %}</dd>
+  <dt>Page title</dt><dd>{{ p.page_title or '-' }}</dd>
+  <dt>Approved URL</dt><dd><code>{{ p.application_url }}</code></dd>
+  <dt>Approval</dt><dd>{{ p.approval_status }}</dd>
+  <dt>Eligible fields</dt><dd>{{ p.eligible_fields }} approved; {{ p.will_fill | length }} will be filled</dd>
+  <dt>Page fingerprint</dt><dd><code>{{ p.page_fingerprint[:16] }}</code></dd>
+</dl>
+
+<h3>Will be filled ({{ p.will_fill | length }})</h3>
+<ul>{% for f in p.will_fill %}<li><code>{{ f.field_id }}</code> {{ f.label or '(no label)' }} <span class="muted">{{ f.control_type }}, {{ f.action }}{% if f.filename %}: {{ f.filename }}{% endif %}</span></li>{% else %}<li class="muted">None</li>{% endfor %}</ul>
+{% if p.upload %}<p class="banner">Document upload: <strong>{{ p.upload.filename }}</strong> into <em>{{ p.upload.destination_label or 'the file field' }}</em>. Sending a document needs its own confirmation below.</p>{% endif %}
+
+{% for title, items in [('Pre-existing values (left untouched; correct them yourself)', p.preexisting_warnings), ('Manual fields', p.manual_fields), ('Restricted fields (never filled)', p.restricted_fields), ('Skipped', p.skipped)] %}
+<h3>{{ title }} ({{ items | length }})</h3>
+<ul>{% for f in items %}<li><code>{{ f.field_id }}</code> {{ f.label or '(no label)' }} <span class="muted">{{ f.control_type }}: {{ f.reason }}</span></li>{% else %}<li class="muted">None</li>{% endfor %}</ul>
+{% endfor %}
+{% endif %}
+
+{% if view.state == 'awaiting_execution_confirmation' %}
+<form method="post" action="/executions/{{ view.execution_id }}/confirm">
+  <p><label><input type="checkbox" name="confirm_fill" value="yes"> I confirm: fill the approved fields listed above. I understand nothing is submitted for me.</label></p>
+  {% if p and p.upload %}<p><label><input type="checkbox" name="confirm_upload" value="yes"> I separately confirm uploading <strong>{{ p.upload.filename }}</strong> to the employer's application form.</label></p>{% endif %}
+  <button type="submit">Fill approved fields</button>
+</form>
+{% endif %}
+{% if view.state == 'completed' and view.browser_open %}
+<form method="post" action="/submissions"><input type="hidden" name="execution_id" value="{{ view.execution_id }}"><button type="submit" id="prepare-submission">Prepare the final submission review (nothing is submitted yet)</button></form>
+{% endif %}
+{% if view.state in ['preview_pending', 'awaiting_execution_confirmation', 'page_verification', 'filling', 'verification'] or view.browser_open %}
+<form method="post" action="/executions/{{ view.execution_id }}/cancel"><button type="submit">{% if view.state in ['completed', 'partial', 'failed'] %}Release browser{% else %}Cancel{% endif %}</button></form>
+{% endif %}
+
+{% if view.results %}
+<h2>Per-field results</h2>
+{% set s = view.summary %}
+<div class="summary">
+  <div><b>{{ s.filled_verified }}</b><span>filled and verified</span></div>
+  <div><b>{{ s.attempted }}</b><span>attempted</span></div>
+  <div><b>{{ s.preexisting }}</b><span>pre-existing</span></div>
+  <div><b>{{ s.manual_required }}</b><span>manual</span></div>
+  <div><b>{{ s.restricted }}</b><span>restricted</span></div>
+  <div><b>{{ s.failed + s.verification_mismatch }}</b><span>failed / mismatch</span></div>
+  <div><b>{{ s.not_attempted }}</b><span>not attempted</span></div>
+</div>
+<p>{% if view.all_attempted_verified %}Every attempted field was read back and verified. Manual, restricted and skipped fields still need you.{% else %}Not every attempted field is verified; do not treat the form as ready.{% endif %}</p>
+<table>
+<thead><tr><th>Field</th><th>Control</th><th>Status</th><th>Reason</th></tr></thead>
+<tbody>{% for r in view.results %}<tr><td>{{ r.label or '(no label)' }} <code>{{ r.field_id }}</code></td><td>{{ r.control_type }}</td><td><span class="status status-{{ r.status }}">{{ r.status | replace('_', ' ') }}</span></td><td><code>{{ r.reason }}</code></td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Synthetic Workday Voluntary Disclosures</title>
+<!-- Hand-written subset of the supervised 2026-11-23 capture.
+     Labels/nearest-parent relationships retained with simplified nesting.
+     Blank controls only; no personal answers, scripts or functional actions. -->
+<body>
+<div data-automation-id="applyFlowPage">
+  <div data-automation-id="applyFlowVoluntaryDisclosuresPage">
+    <h3>Voluntary Disclosures</h3>
+    <div data-automation-id="formField-gender">
+      <label for="personalInfoPerson--gender">Please select your gender.*</label>
+      <button type="button" id="personalInfoPerson--gender" name="gender" aria-haspopup="listbox"></button>
+      <input type="text" hidden>
+    </div>
+    <div data-automation-id="formField-dateOfBirth">
+      <fieldset><legend>Please enter your date of birth.*</legend>
+        <div role="group" data-automation-id="dateInputWrapper" id="personalInfoPerson--dateOfBirth">
+          <div data-automation-id="dateSectionMonth-display"></div>
+          <input role="spinbutton" data-automation-id="dateSectionMonth-input" id="personalInfoPerson--dateOfBirth-dateSectionMonth-input" aria-required="true">
+          <div data-automation-id="dateSectionDay-display"></div>
+          <input role="spinbutton" data-automation-id="dateSectionDay-input" id="personalInfoPerson--dateOfBirth-dateSectionDay-input" aria-required="true">
+          <div data-automation-id="dateSectionYear-display"></div>
+          <input role="spinbutton" data-automation-id="dateSectionYear-input" id="personalInfoPerson--dateOfBirth-dateSectionYear-input" aria-required="true">
+          <div role="button" data-automation-id="dateIcon"></div>
+        </div>
+      </fieldset>
+    </div>
+    <div data-automation-id="formField-nationality">
+      <label for="personalInfoPerson--nationality">Please select your primary nationality</label>
+      <button type="button" id="personalInfoPerson--nationality" name="nationality" aria-haspopup="listbox"></button>
+      <input type="text" hidden>
+    </div>
+    <div data-automation-id="formField-acceptTermsAndAgreements">
+      <label for="termsAndConditions--acceptTermsAndAgreements">I agree to the Terms and Conditions*</label>
+      <input type="checkbox" id="termsAndConditions--acceptTermsAndAgreements" name="acceptTermsAndAgreements" aria-required="true">
+    </div>
+  </div>
+  <div data-automation-id="pageFooter">
+    <button data-automation-id="pageFooterBackButton">Back</button>
+    <button data-automation-id="pageFooterNextButton">Save and Continue</button>
+  </div>
+</div>
+</body>
+</html>

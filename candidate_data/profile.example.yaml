@@ -1,0 +1,33 @@
+# Example only: replace nulls with candidate facts the user supplied or verified.
+# Keep the private profile at candidate_data/profile.yaml (ignored by version control).
+profile_version: 1
+personal_information:
+  full_name: null
+  first_name: null
+  last_name: null
+  email: null
+  phone: null
+location:
+  address_line1: null
+  address_line2: null
+  address_line3: null
+  postal_code: null
+  city: null
+  region: null
+  country: null
+professional_summary: null
+employment_history: []
+education: []
+skills: []
+certifications: []
+online_profiles: []
+resume_references: []
+reusable_answers: []
+application_preferences:
+  work_authorization: null
+  requires_sponsorship: null
+  willing_to_relocate: null
+  desired_locations: []
+  employment_types: []
+  salary_expectations: null
+  notice_period: null

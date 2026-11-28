@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Synthetic Workday My Information</title>
+<!-- Hand-written structural subset of Mavenir snapshot 02, 2026-11-22.
+     Wrappers/label associations are simplified; see README.md.
+     No form element, candidate values, selected answers, or functional actions. -->
+<body>
+<div data-automation-id="applyFlowPage">
+  <button type="button" role="link" data-automation-id="backToJobPosting">Back to Job Posting</button>
+  <h2 data-automation-id="jobTitleHeading">Synthetic role</h2>
+  <ol data-automation-id="progressBar">
+    <li data-automation-id="progressBarActiveStep">My Information</li>
+    <li data-automation-id="progressBarInactiveStep">My Experience</li>
+    <li data-automation-id="progressBarInactiveStep">Application Questions</li>
+    <li data-automation-id="progressBarInactiveStep">Voluntary Disclosures</li>
+    <li data-automation-id="progressBarInactiveStep">Review</li>
+  </ol>
+  <div data-automation-id="applyFlowMyInfoPage">
+    <h3>My Information</h3>
+    <div data-automation-id="formField-candidateIsPreviousWorker">
+      <label id="radio-label1">Have you previously worked for Mavenir? If Yes, please provide the information below if you know it. If No, please continue to the next page.</label>
+      <!-- Generated live radio ids replaced with synthetic ids. -->
+      <input type="radio" id="synthetic-previous-yes" name="candidateIsPreviousWorker"><label for="synthetic-previous-yes">Yes</label>
+      <input type="radio" id="synthetic-previous-no" name="candidateIsPreviousWorker"><label for="synthetic-previous-no">No</label>
+    </div>
+    <div data-automation-id="formField-country">
+      <label for="country--country">Country*</label>
+      <button type="button" id="country--country" name="country" aria-haspopup="listbox"></button>
+    </div>
+    <div data-automation-id="formField-legalName--firstName">
+      <label for="name--legalName--firstName">Given Name(s)*</label>
+      <input type="text" id="name--legalName--firstName" name="legalName--firstName" aria-required="true">
+    </div>
+    <div data-automation-id="formField-legalName--lastName">
+      <label for="name--legalName--lastName">Family Name*</label>
+      <input type="text" id="name--legalName--lastName" name="legalName--lastName" aria-required="true">
+    </div>
+    <div data-automation-id="formField-legalName--firstNameLocal">
+      <label for="name--legalName--firstNameLocal">Local Given Name(s)</label>
+      <input type="text" id="name--legalName--firstNameLocal" name="legalName--firstNameLocal" aria-required="false">
+    </div>
+    <div data-automation-id="formField-legalName--lastNameLocal">
+      <label for="name--legalName--lastNameLocal">Local Family Name</label>
+      <input type="text" id="name--legalName--lastNameLocal" name="legalName--lastNameLocal" aria-required="false">
+    </div>
+    <div data-automation-id="formField-preferredCheck">
+      <label for="name--preferredCheck">I have a preferred name</label>
+      <input type="checkbox" id="name--preferredCheck" name="preferredCheck" aria-required="false">
+    </div>
+    <div data-automation-id="formField-addressLine1">
+      <label for="address--addressLine1">Address Line 1*</label>
+      <input type="text" id="address--addressLine1" name="addressLine1" aria-required="true">
+    </div>
+    <div data-automation-id="formField-addressLine2">
+      <label for="address--addressLine2">Address Line 2</label>
+      <input type="text" id="address--addressLine2" name="addressLine2" aria-required="false">
+    </div>
+    <div data-automation-id="formField-addressLine3">
+      <label for="address--addressLine3">Address Line 3</label>
+      <input type="text" id="address--addressLine3" name="addressLine3" aria-required="false">
+    </div>
+    <div data-automation-id="formField-city">
+      <label for="address--city">City*</label>
+      <input type="text" id="address--city" name="city" aria-required="true">
+    </div>
+    <div data-automation-id="formField-postalCode">
+      <label for="address--postalCode">Postal Code*</label>
+      <input type="text" id="address--postalCode" name="postalCode" aria-required="true">
+    </div>
+    <div data-automation-id="formField-phoneType">
+      <label for="phoneNumber--phoneType">Phone Device Type*</label>
+      <button type="button" id="phoneNumber--phoneType" name="phoneType" aria-haspopup="listbox"></button>
+    </div>
+    <div data-automation-id="formField-countryPhoneCode">
+      <label for="phoneNumber--countryPhoneCode">Country Phone Code*</label>
+      <div data-automation-id="multiSelectContainer">
+        <div data-automation-id="multiselectInputContainer">
+          <input id="phoneNumber--countryPhoneCode" aria-required="true" aria-invalid="false" autocomplete="off" placeholder="Search">
+          <div data-automation-id="promptSelectionLabel"></div>
+          <div data-automation-id="promptAriaInstruction"></div>
+          <ul role="listbox" data-automation-id="selectedItemList">
+            <li role="presentation" data-automation-id="menuItem">
+              <div role="option" data-automation-id="selectedItem">
+                <div role="presentation" data-automation-id="DELETE_charm"></div>
+                <p data-automation-id="promptOption"></p>
+              </div>
+            </li>
+          </ul>
+          <span data-automation-id="promptIcon" aria-invalid="false"></span>
+        </div>
+      </div>
+    </div>
+    <div data-automation-id="formField-phoneNumber">
+      <label for="phoneNumber--phoneNumber">Phone Number*</label>
+      <input type="text" id="phoneNumber--phoneNumber" name="phoneNumber" aria-required="true">
+    </div>
+    <div data-automation-id="formField-extension">
+      <label for="phoneNumber--extension">Phone Extension</label>
+      <input type="text" id="phoneNumber--extension" name="extension" aria-required="false">
+    </div>
+    <div hidden>
+      <label for="synthetic-sms">SMS Opt-in</label><input type="checkbox" id="synthetic-sms" data-automation-id="phone-sms-opt-in">
+      <label for="synthetic-whatsapp">WhatsApp Opt-in</label><input type="checkbox" id="synthetic-whatsapp" data-automation-id="phone-whatsapp-opt-in">
+    </div>
+  </div>
+  <div data-automation-id="pageFooter"><button data-automation-id="pageFooterNextButton">Save and Continue</button></div>
+</div>
+</body>
+</html>

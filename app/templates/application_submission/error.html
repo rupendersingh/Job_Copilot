@@ -1,0 +1,7 @@
+{% extends "application_execution/base.html" %}
+{% block title %}Submission error{% endblock %}
+{% block content %}
+<h1>Submission could not proceed</h1>
+<p class="banner error" role="alert">{{ message }}</p>
+<p><a href="/submissions/new">Back</a></p>
+{% endblock %}

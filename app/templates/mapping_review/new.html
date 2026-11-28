@@ -1,0 +1,14 @@
+{% extends "mapping_review/base.html" %}
+{% block title %}Start a mapping review{% endblock %}
+{% block content %}
+<h1>Start a mapping review</h1>
+<p>Paste the JSON discovery report (the output of <code>python -m app.form_discovery &lt;greenhouse URL&gt;</code> or
+<code>POST /form-discoveries</code>). The server maps it against your local candidate profile itself;
+no browser is opened and nothing is stored on disk. Starting a review replaces any review in progress.</p>
+{% if error %}<p class="banner error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="/reviews">
+  <label for="discovery_json">Discovery report (JSON)</label>
+  <textarea id="discovery_json" name="discovery_json" rows="14" required></textarea>
+  <button type="submit">Start review</button>
+</form>
+{% endblock %}

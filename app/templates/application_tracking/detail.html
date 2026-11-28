@@ -1,0 +1,56 @@
+{% extends "application_tracking/base.html" %}
+{% block title %}Application record: {{ view.workflow_state }}{% endblock %}
+{% block content %}
+<p><a href="/applications">&larr; Application history</a></p>
+<h1>{{ view.job_title or 'Job title not identified' }} <span class="muted">at</span> {{ view.company or 'company not identified' }}</h1>
+{% if error %}<p class="banner error" role="alert">{{ error }}</p>{% endif %}
+
+<h2>Technical state <span class="muted">(JobCopilot's own evidence)</span></h2>
+<dl id="technical">
+  <dt>Workflow state</dt><dd><span class="status status-{{ view.workflow_state }}" id="workflow-state">{{ view.workflow_state | replace('_', ' ') }}</span>{% if view.terminal %} <span class="muted">(final for this run)</span>{% endif %}</dd>
+  <dt>Last reason</dt><dd>{% if view.last_reason %}<code id="last-reason">{{ view.last_reason }}</code>{% else %}<span class="muted">none</span>{% endif %}</dd>
+  <dt>Technical submission</dt><dd id="technical-submission">{% if view.technical_submission %}{% set t = view.technical_submission %}<span class="status status-{{ t.state }}">{{ t.state | replace('_', ' ') }}</span> &middot; {% if t.known %}outcome known{% else %}<strong>outcome unknown</strong>: not retried; <a href="/submissions/{{ t.submission_id }}">reconcile it in the submission screen</a> after checking the portal or your confirmation email{% endif %}
+    {% if t.evidence_type %}<br>Evidence: <code>{{ t.evidence_type }}</code> <code>{{ t.evidence_ref }}</code>{% endif %}
+    {% if t.reason %}<br>Reason: <code>{{ t.reason }}</code>{% endif %}
+    {% if t.attempt_at %}<br>Attempt time: {{ t.attempt_at }}{% endif %}{% if t.finished_at %} &middot; finished: {{ t.finished_at }}{% endif %}
+    <br>Submission <code>{{ t.submission_id }}</code>{% elif view.submission_record_missing %}<span class="muted">a submission <code>{{ view.submission_id }}</code> is referenced but its record cannot be read</span>{% else %}<span class="muted">no submission attempt was made from this run</span>{% endif %}</dd>
+  <dt>Browser</dt><dd>{% if view.browser_open %}the browser window for this run is still open in this process{% else %}no browser window for this run is open (the execution ended, was released, or the application restarted){% endif %}</dd>
+</dl>
+
+<h2>Your report <span class="muted">(what you told JobCopilot; not portal evidence)</span></h2>
+<dl id="user-report">
+  <dt>Status</dt><dd><span class="status report-{{ view.user_report_status }}" id="user-report-status">{{ view.user_report_status | replace('_', ' ') }}</span></dd>
+  <dt>Reported at</dt><dd>{{ view.user_reported_at or 'never' }}</dd>
+  <dt>Note</dt><dd>{% if view.user_report_note %}{{ view.user_report_note }}{% else %}<span class="muted">none</span>{% endif %}</dd>
+</dl>
+<form method="post" action="/applications/{{ view.run_id }}/report" id="report-form">
+  <p>
+    <label><input type="radio" name="status" value="reported_submitted"{% if view.user_report_status == 'reported_submitted' %} checked{% endif %}> I submitted this application (myself or through JobCopilot)</label><br>
+    <label><input type="radio" name="status" value="reported_not_submitted"{% if view.user_report_status == 'reported_not_submitted' %} checked{% endif %}> I did not submit this application</label><br>
+    <label><input type="radio" name="status" value="not_reported"{% if view.user_report_status == 'not_reported' %} checked{% endif %}> Clear my report</label>
+  </p>
+  <label for="note">Short note (optional, at most 500 characters; no candidate answers)</label>
+  <textarea id="note" name="note" rows="2" maxlength="500">{{ view.user_report_note or '' }}</textarea>
+  <button type="submit">Save my report</button>
+  <p class="muted">Your report is recorded as your statement. It does not change the technical state above, and a technical result never fills in your report.</p>
+</form>
+
+<h2>Record</h2>
+<dl id="references">
+  <dt>Application URL</dt><dd><code>{{ view.application_url }}</code></dd>
+  <dt>Job record</dt><dd>{% if view.job_id %}<a href="/jobs/{{ view.job_id }}"><code>{{ view.job_id }}</code></a>{% else %}<span class="muted">no single matching job record</span>{% endif %}</dd>
+  <dt>Started</dt><dd>{{ view.created_at }}</dd>
+  <dt>Last updated</dt><dd>{{ view.updated_at }}</dd>
+  <dt>Run</dt><dd><code>{{ view.run_id }}</code></dd>
+  <dt>Review</dt><dd><code>{{ view.review_id }}</code> &middot; discovery <code>{{ view.discovery_id }}</code></dd>
+  <dt>Execution</dt><dd><code>{{ view.execution_id }}</code></dd>
+  <dt>Submission</dt><dd>{% if view.submission_id %}<code>{{ view.submission_id }}</code>{% else %}<span class="muted">none</span>{% endif %}</dd>
+  <dt>Previous run</dt><dd>{% if view.previous_run_id %}<a href="/applications/{{ view.previous_run_id }}"><code>{{ view.previous_run_id }}</code></a>{% else %}<span class="muted">none for this application</span>{% endif %}</dd>
+</dl>
+
+<h2>Timeline</h2>
+<div class="table-wrap"><table id="timeline">
+<thead><tr><th>#</th><th>When</th><th>Entry</th><th>Reason / status</th><th>Reference</th></tr></thead>
+<tbody>{% for e in view.events %}<tr class="event event-{{ e.kind }}"><td>{{ e.sequence }}</td><td>{{ e.occurred_at }}</td><td>{% if e.kind == 'transition' %}{% if e.from_state %}{{ e.from_state | replace('_', ' ') }} &rarr; {% endif %}<strong>{{ e.to_state | replace('_', ' ') }}</strong>{% else %}<strong>your report</strong>{% if e.note %}: {{ e.note }}{% endif %}{% endif %}</td><td>{% if e.reason %}<code>{{ e.reason }}</code>{% endif %}</td><td>{% if e.reference %}<code>{{ e.reference }}</code>{% endif %}</td></tr>{% else %}<tr><td colspan="5" class="muted">No entries.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

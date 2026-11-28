@@ -1,0 +1,135 @@
+{% extends "mapping_review/base.html" %}
+{% block title %}Review {{ view.review_id }}{% endblock %}
+{% block content %}
+{% set labels = {
+  "pending": "Pending", "partially_reviewed": "Partially reviewed", "complete": "Complete",
+  "invalidated": "Invalidated", "expired": "Expired"} %}
+<h1>Mapping review</h1>
+{% if view.page_label %}
+<h2>{{ view.page_label }}</h2>
+<p>This approval applies to this page only. Nothing is filled. Use
+<a href="/discovery-browser">current-page discovery</a> after moving to the next page yourself.
+Changing pages, rescanning or closing the browser invalidates this review.</p>
+{% endif %}
+<p class="muted">Review <code>{{ view.review_id }}</code> &middot; discovery <code>{{ view.discovery_id }}</code>
+&middot; expires {{ view.expires_at.strftime("%Y-%m-%d %H:%M:%S") }} UTC</p>
+
+{% if error %}<p class="banner error" role="alert">{{ error }}</p>{% endif %}
+{% if notice %}<p class="banner ok" role="status">{{ notice }}</p>{% endif %}
+
+<p><span class="status status-{{ view.review_status }}">{{ labels[view.review_status] }}</span>
+{% if view.mapping_status == "blocked" %}<span class="status status-invalidated">Discovery blocked</span>{% endif %}</p>
+
+{% if view.review_status == "expired" %}
+  <p class="banner error">This review expired and its contents were discarded. <a href="/reviews/new">Start a new review.</a></p>
+{% elif view.review_status == "invalidated" %}
+  <p class="banner error">This review was invalidated ({{ view.invalidation_reason }}): the profile, the mapping rules or the
+  proposed mappings or application page no longer match what was reviewed, so all decisions were discarded.
+  <a href="{{ '/discovery-browser' if view.page_label else '/reviews/new' }}">Start a new review.</a></p>
+{% else %}
+  {% set s = view.summary %}
+  <section class="summary" aria-label="Review summary">
+    <div><b>{{ s.total_fields }}</b><span>Total fields</span></div>
+    <div><b>{{ s.eligible }}</b><span>Eligible mappings</span></div>
+    <div><b>{{ s.approved }}</b><span>Approved</span></div>
+    <div><b>{{ s.corrected }}</b><span>Corrected</span></div>
+    <div><b>{{ s.rejected }}</b><span>Rejected</span></div>
+    <div><b>{{ s.pending }}</b><span>Pending review</span></div>
+    <div><b>{{ s.manual_required + s.unmapped + s.manual_chosen }}</b><span>Manual-required</span></div>
+    <div><b>{{ s.unsupported }}</b><span>Unsupported</span></div>
+    <div><b>{{ s.restricted }}</b><span>Restricted</span></div>
+  </section>
+
+  {% if view.approval %}
+    <section class="banner ok">
+      <h2>Review complete</h2>
+      <p>{{ view.approval.approved_fields|length }} field(s) approved{% if view.page_label %} for this page{% else %} for a future, separately authorized fill step{% endif %}.
+      {{ view.approval.not_approved_fields|length }} field(s) stay manual. Restricted and unsupported fields below remain
+      yours to answer in the form. Nothing was filled.</p>
+      <form method="post" action="/reviews/{{ view.review_id }}/verify"><button type="submit">Verify approval integrity</button></form>
+      {% if view.page_label and view.approval.approved_fields %}
+      <form method="post" action="/discovery-browser/fill">
+        <input type="hidden" name="review_id" value="{{ view.review_id }}">
+        <p>Fill the approved text fields below in the open Workday page. Existing values stay untouched.
+        Dropdowns, dates and attachments still need manual handling.</p>
+        <label><input type="checkbox" name="confirm_fill" value="yes" required>
+          I have checked the approved values below and confirm filling this page.</label>
+        <button type="submit">Fill approved fields on this page</button>
+      </form>
+      {% endif %}
+      <details><summary>Approval artifact (JSON)</summary><pre>{{ view.approval.model_dump_json(indent=2) }}</pre></details>
+    </section>
+  {% else %}
+    <form method="post" action="/reviews/{{ view.review_id }}/complete" class="complete">
+      <button type="submit" {% if not s.ready_to_complete %}disabled{% endif %}>Complete review</button>
+      {% if not s.ready_to_complete %}<span class="muted">
+        {% if view.mapping_status == "blocked" %}Discovery was blocked; nothing can be approved.
+        {% else %}{{ s.pending }} eligible field(s) still need a decision.{% endif %}</span>{% endif %}
+    </form>
+  {% endif %}
+
+  {% for group in groups %}
+  <section class="group group-{{ group.key }}" id="group-{{ group.key }}">
+    <h2>{{ group.title }} <span class="count">{{ group.fields|length }}</span></h2>
+    <p class="muted">{{ group.help }}</p>
+    {% for f in group.fields %}
+    <article class="field field-{{ f.review_status }}" id="field-{{ f.field_id }}">
+      <header>
+        <strong>{{ f.field_label or "(no label)" }}</strong>
+        <span class="status status-{{ f.review_status }}">{{ f.review_status|replace("_", " ") }}</span>
+        {% if f.safety_classification == "restricted" %}<span class="status status-restricted">restricted: {{ f.restricted_category|replace("_", " ") }}</span>{% endif %}
+      </header>
+      <dl>
+        <dt>Field ID</dt><dd><code>{{ f.field_id }}</code></dd>
+        <dt>Control</dt><dd>{{ f.control_type }} &middot; {{ f.required_status|replace("_", " ") }}</dd>
+        {% if f.safety_classification == "restricted" %}
+        <dt>Proposed value</dt><dd class="muted">Not shown. Restricted fields are never mapped.</dd>
+        {% else %}
+        <dt>Proposed value</dt><dd>{% if f.proposed_value %}<code class="value">{{ f.proposed_value }}</code>{% else %}<span class="muted">none</span>{% endif %}</dd>
+        <dt>Profile source</dt><dd>{% if f.candidate_source_path %}<code>{{ f.candidate_source_path }}</code>{% else %}<span class="muted">none</span>{% endif %}</dd>
+        {% endif %}
+        <dt>Match basis</dt><dd>{{ f.match_basis|replace("_", " ") }}</dd>
+        <dt>Confidence</dt><dd>{{ f.confidence }} <span class="muted">(deterministic evidence, advisory only)</span></dd>
+        <dt>Safety</dt><dd>{{ f.safety_classification }}</dd>
+        <dt>Explanation</dt><dd>{{ f.explanation }}</dd>
+        {% if f.issue_codes %}<dt>Issues</dt><dd>{{ f.issue_codes|join(", ") }}</dd>{% endif %}
+        {% if f.approved_value is not none %}
+        <dt>Will be filled with</dt>
+        <dd><code class="value">{{ f.approved_value }}</code>
+          {% if f.value_source == "user_provided_for_this_application" %}<span class="status status-user_corrected">user-provided for this application only</span>
+          {% else %}<span class="muted">from candidate profile</span>{% endif %}</dd>
+        {% endif %}
+      </dl>
+      {% if f.allowed_actions %}
+      <div class="actions">
+        {% for action in f.allowed_actions if action != "correct" %}
+        <form method="post" action="/reviews/{{ view.review_id }}/fields/{{ f.field_id }}/decision">
+          <input type="hidden" name="action" value="{{ action }}">
+          <button type="submit">{{ {"approve": "Approve", "reject": "Reject", "manual": "Handle manually", "reopen": "Reopen"}[action] }}</button>
+        </form>
+        {% endfor %}
+        {% if "correct" in f.allowed_actions %}
+        <form method="post" action="/reviews/{{ view.review_id }}/fields/{{ f.field_id }}/decision" class="correct">
+          <input type="hidden" name="action" value="correct">
+          <label>Correct for this application only (your profile is not changed):
+          {% if f.option_labels %}
+            <select name="value" required>
+              {% for option in f.option_labels %}<option>{{ option }}</option>{% endfor %}
+            </select>
+          {% else %}
+            <input type="text" name="value" required maxlength="4000">
+          {% endif %}
+          </label>
+          <button type="submit">Use correction</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </article>
+    {% else %}
+    <p class="muted">None.</p>
+    {% endfor %}
+  </section>
+  {% endfor %}
+{% endif %}
+{% endblock %}

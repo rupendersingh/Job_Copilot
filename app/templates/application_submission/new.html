@@ -1,0 +1,14 @@
+{% extends "application_execution/base.html" %}
+{% block title %}Prepare final submission review{% endblock %}
+{% block content %}
+<h1>Prepare the final submission review</h1>
+<p>This needs a <strong>completed</strong> controlled fill whose browser window is still open. The server re-verifies the
+approval, the live page and every filled value, then shows the exact application for your decision.
+<strong>Nothing is submitted by preparing the review.</strong></p>
+{% if error %}<p class="banner error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="/submissions">
+  <label for="execution_id">Completed execution id</label>
+  <input type="text" id="execution_id" name="execution_id" placeholder="execution_...">
+  <button type="submit">Check the page and prepare the review</button>
+</form>
+{% endblock %}

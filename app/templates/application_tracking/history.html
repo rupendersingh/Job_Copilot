@@ -1,0 +1,41 @@
+{% extends "application_tracking/base.html" %}
+{% block title %}Application history{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<h1>Application history</h1>
+<p class="muted">Every run JobCopilot recorded locally, most recently updated first. <strong>Technical state</strong> is what
+JobCopilot established from its own evidence; <strong>your report</strong> is what you told JobCopilot. Neither changes the
+other.</p>
+{% if view.tracking_error %}<p class="banner error" role="alert" id="tracking-error">A tracking write failed, so this history may be incomplete: {{ view.tracking_error }}</p>{% endif %}
+
+{% if view.runs %}
+<div class="table-wrap"><table id="history-table">
+<thead><tr><th>Company</th><th>Job title</th><th>Application</th><th>Started</th><th>Last updated</th><th>Workflow state</th><th>Technical submission state</th><th>Your report</th></tr></thead>
+<tbody>
+{% for r in view.runs %}
+<tr class="run-row" data-run-id="{{ r.run_id }}">
+  <td>{{ r.company or 'not identified' }}</td>
+  <td>{{ r.job_title or 'not identified' }}</td>
+  <td><code>{{ r.application_url }}</code><br><a href="/applications/{{ r.run_id }}">Open record</a></td>
+  <td>{{ r.created_at }}</td>
+  <td>{{ r.updated_at }}</td>
+  <td><span class="status status-{{ r.workflow_state }}">{{ r.workflow_state | replace('_', ' ') }}</span>{% if r.reviewable_outcome %} <span class="muted">(review)</span>{% endif %}{% if r.last_reason %}<br><code>{{ r.last_reason }}</code>{% endif %}</td>
+  <td class="technical">{% if r.technical_submission %}<span class="status status-{{ r.technical_submission.state }}">{{ r.technical_submission.state | replace('_', ' ') }}</span>{% if not r.technical_submission.known %}<br><span class="muted"><a href="/submissions/{{ r.technical_submission.submission_id }}">outcome unknown; reconcile in the submission screen</a></span>{% endif %}{% elif r.submission_record_missing %}<span class="muted">submission record unavailable</span>{% else %}<span class="muted">no submission attempt</span>{% endif %}</td>
+  <td class="user-report"><span class="status report-{{ r.user_report_status }}">{{ r.user_report_status | replace('_', ' ') }}</span>{% if r.user_reported_at %}<br><span class="muted">{{ r.user_reported_at }}</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table></div>
+{% else %}
+<p class="banner" id="history-empty">No application runs have been recorded yet. A run is recorded when controlled filling starts from a completed review.</p>
+{% endif %}
+
+{% if view.untracked_submissions %}
+<h2>Submission records without a tracked run</h2>
+<p class="muted">These Milestone 9 outcome rows have no run record (written before tracking existed, or while a tracking write failed). They are shown as stored; nothing was reconstructed.</p>
+<div class="table-wrap"><table id="untracked-table">
+<thead><tr><th>Company</th><th>Job title</th><th>Application</th><th>Created</th><th>Last updated</th><th>Technical submission state</th></tr></thead>
+<tbody>{% for u in view.untracked_submissions %}<tr><td>{{ u.company or 'not identified' }}</td><td>{{ u.job_title or 'not identified' }}</td><td><code>{{ u.application_url }}</code></td><td>{{ u.created_at }}</td><td>{{ u.updated_at }}</td><td><span class="status status-{{ u.state }}">{{ u.state | replace('_', ' ') }}</span> <code>{{ u.submission_id }}</code></td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}
