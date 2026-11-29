@@ -2,20 +2,9 @@
 
 ## Authorization and scope amendment
 
-On **2026-11-10** the user accepted Milestone 8 and explicitly authorized Milestone 9. This authorization **supersedes the
-earlier V1 rule that the user must always click the final submit button themselves** (BLAST.md §5.6, §10 invariant 3,
-`application-lifecycle.md`, and the "never submits" statements in the Milestone 1–8 documents). Those statements are kept as
-historical record; the amendment is recorded in `BLAST.md` (§10 and the amendment note), `findings.md`, and `progress.md`.
+The separate Greenhouse submission workflow implements [BLAST section 13](../BLAST.md#13-controlled-greenhouse-submission): one native submit click after explicit confirmation for that exact application on the local final-review screen. It never submits automatically or retries an uncertain attempt. Account/credential/OTP/CAPTCHA handling, bulk/concurrent/scheduled applications and Workday submission remain outside this workflow. Candidate answers follow the current [restricted-question rules](../BLAST.md#17-restricted-question-switch); submission itself never generates or fills answers.
 
-The amendment is narrow. JobCopilot may perform **one native submit click for one Greenhouse application, after the user has
-explicitly authorized that exact application on the local final-review screen.** It does **not** authorize bulk, concurrent,
-scheduled or unattended applications, job search or selection, account creation, credential, password or OTP handling, CAPTCHA
-solving or bypass, answers to legal/eligibility/protected-category questions, new ATS providers, LLMs, new frameworks, or any
-Milestone 10 work.
-
-Numbering note: milestones keep their accepted numbers. Milestone 9 is "Controlled Application Submission". The earlier
-"application tracking" item that once followed filling is **not** built here; Milestone 9 persists only the submission outcome
-(below). Application tracking, if wanted, needs its own authorization and would reuse the `application_submissions` table.
+Submission outcome records are separate from M10 application tracking; Workday M16 uses separate session tables. Current authorization/acceptance is recorded only in [task_plan.md](../task_plan.md).
 
 ## Workflow
 
@@ -241,12 +230,6 @@ Corrected without changing the persistence contract (same table, columns, partia
 * Note: the Milestone 3 `JobRepository` still creates its own `jobs` table when it is constructed at import; that is accepted
   Milestone 3 behaviour and was not changed.
 
-## Review correction 2 — regression and mutation re-run (2026-11-10)
-
-Full regression after the corrections: `.\.venv\Scripts\python.exe -m pytest -vv --durations=10` - **431 passed, 1 warning in 1012.44s (0:16:52)** (430 before; +1 lifespan test). The one warning is the known `StarletteDeprecationWarning: Using httpx with starlette.testclient is deprecated`; no new warning. The run was slow because the machine was busy (the earlier 430-test run took 292-345 s). `.\.venv\Scripts\python.exe -m compileall -q app` - exit 0, no output. Focused run of the submission module before the full run: 67 tests.
-
-Mutation re-run (round 2, `tests/test_application_submission.py -x`, harness restored every file and verified it): 11 of 11 killed - never releasing the browser on cancel/failure (R1) and after a confirmed submission (R2); claim without the awaiting-state guard (A1); no unique index (A2); no state guard for a duplicate callback or double click (D1); no lock lookup for a duplicate application (D2); restart not recovering an interrupted attempt (D3); no positive-result verification (U0); a failed click (U1) or a lost browser after the click (U2) reported as submitted; and a lifespan that does not initialize the store (L1). Round 1 (12 mutants) remains as recorded above.
-
 ## Milestone 11 correction — a persisted `submission_unknown` outlives the process (2026-11-12)
 
 Found by the Milestone 11 recovery review: reconciliation needed the in-memory `_Op` of the process that clicked. After a
@@ -273,6 +256,6 @@ button is "Next" ends the final review `blocked` / `submit_control_name_unrecogn
 invisible reCAPTCHA reach the preview as warnings; closing the window during the final review ends
 `failed_before_submission` / `page_not_open` with nothing claimed.
 
-## Review correction 3 — supervised non-submitting live verification (2026-11-10)
+## Verification evidence
 
-Live non-submitting verification (2026-11-10, supervised, headed; page `https://job-boards.greenhouse.io/guidepoint/jobs/8893804002`; driver `.tmp/live_m9_nonsubmitting.py`; synthetic profile "Alex Example" in a temporary folder, empty resume folder so no resume exists or is uploaded; temporary SQLite file, not `data/`; `submit_executor.click_once` was replaced by a function that raises and `confirm` was never called, so no click was possible): discovery `partial`, 47 controls, only warning `iframes_not_inspected`, final page = the requested host and path, title "Job Application for Survey Data Automation Specialist at Guidepoint" (identity verified). Milestone 7 approval: 3 fields. Milestone 8: preview named Survey Data Automation Specialist at Guidepoint; filled and read back Email, Phone, LinkedIn Profile (3 of 3, 0 failed, 0 pre-existing); one restricted question ("Do you have the right to work in India?") was never touched. Milestone 9 `prepare`: state `awaiting_final_confirmation`; company and title identified; destination `job-boards.greenhouse.io/guidepoint/jobs/8893804002`, form action host `job-boards.greenhouse.io`; exactly one native control "Submit application" found; 3 filled fields re-verified by read-back; resume status "not uploaded by JobCopilot"; 14 unresolved required fields listed for attestation (First Name, Last Name, Resume/CV, free-text questions, one consent checkbox, and 7 comboboxes of which one is restricted); warnings `captcha_present_invisible` and `iframes_not_inspected` shown; the persisted row was `awaiting_final_confirmation` with no attempt time. Browser handoff: the window stayed open after the review was prepared and for a 10-second observation window; cancelling the review released it (`browser_open` false). No CAPTCHA challenge, login, OTP or network restriction occurred. **Nothing was submitted and no click was attempted.** Not exercised live: the click, the portal's confirmation page, `submission_unknown` handling (these exist only in fixtures); a real submit control was only located, never clicked.
+Exact regression, mutation and supervised non-submitting live results are retained in the [archived SOP](../docs/archive/2026-11-29-before-cleanup/architecture/application-submission.md) and [historical progress](../docs/archive/2026-11-29-before-cleanup/progress.md). These are historical checks, not newly executed tests. A real employer Submit click and portal confirmation are not established by the retained non-submitting validation.

@@ -41,13 +41,8 @@ This checkout has no Git metadata, so historical commit conventions cannot be ve
 
 ## Safety & Agent Workflow
 
-Current process (2026-11-26): run the regression suite and update status/handoff
-documents only after the user confirms milestone completion, unless they separately
-request a document update. Focused checks may run during implementation. A request
-to update documents does not itself confirm completion or authorize regression.
-M15 is authorized and in progress: approved Workday text filling and M15.2 static
-checks are implemented; dropdown/date/upload work remains pending. The older
-reconnaissance-only wording below is historical; current amendments and handoff
-take precedence. M16/M17 remain unstarted and unauthorized.
+Read [BLAST.md](BLAST.md), [task_plan.md](task_plan.md), [findings.md](findings.md), [progress.md](progress.md), [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md), and applicable architecture SOPs. BLAST owns policy and the task plan owns current milestone status; archived instructions are historical only.
 
-Read `BLAST.md`, `task_plan.md`, `findings.md`, `progress.md`, `CHATGPT_HANDOFF.md`, and relevant SOPs. Follow current amendments over historical status text. Complete only authorized work; update handoff records and report using BLAST section 11. Workday currently has reconnaissance/documentation only; later milestones require authorization. Never invent candidate facts, persist credentials, or bypass access controls. Filling requires approval; submission requires explicit per-application confirmation and permits one native click without retry. Keep personal data out of commits, fixtures, logs, and screenshots.
+Complete only authorized work. Update technical SOPs/contracts before or alongside behavior changes. Run focused checks during implementation. Full regression and routine status/handoff updates wait for user-confirmed milestone completion, unless the user separately requests a document update. That request does not itself confirm completion or authorize regression. Report using BLAST section 11.
+
+Never invent candidate facts, persist credentials, or bypass access controls. Signed review and explicit confirmation precede filling; uploads require separate confirmation. Preserve existing values. Production Workday navigation and submission stay manual. Only Greenhouse permits one native submit click after explicit per-application confirmation, without retry. Keep personal data out of public docs, fixtures, logs and screenshots.

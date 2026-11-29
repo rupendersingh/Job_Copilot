@@ -27,8 +27,7 @@ uses the discovery browser adapter without importing browser code into this pack
 
 Let the user inspect the Milestone 6 mapping proposals for one discovered form,
 approve, reject, correct, or hand off each eligible one, and end with a **signed,
-verifiable approval artifact**. The artifact is the input for a future, separately
-authorized filling milestone. A proposal is not approval; only an explicit user
+verifiable approval artifact**. The artifact is consumed by controlled Greenhouse execution or the page-bound Workday filling flow. A proposal is not approval; only an explicit user
 decision, recorded by the server, is.
 
 Out of scope for Milestone 7 itself (filling was later authorized separately as Milestone 8; see `architecture/application-execution.md`): any browser interaction or form filling, resume
@@ -231,3 +230,7 @@ snapshot, so the executor can compare it with the live page without trusting a c
 state. The "discovery report is not authenticated" limitation above is addressed for filling by a live-page check
 (reopen the reviewed URL, fresh discovery, canonical-fingerprint comparison), not by signing the report. The artifact is
 re-verified at execution start, on every view before filling, and at confirmation.
+
+## Workday approval consumer (M15)
+
+The discovery-browser service consumes server-owned approval through `MappingReviewService.use_approval`, taking review lock before browser lock. One fill attempt consumes the Workday review, including failure/timeout. The browser worker never calls back into the review service. Resume preview is bound to the same completed review and exact unchanged file; upload still requires separate confirmation. New scans/reviews/page changes invalidate earlier approval. See [Workday workflow](workday.md#approved-filling-and-upload) for supported steps, widget evidence and checks. M16 stores only separate review/fill event metadata; approval contents stay transient.

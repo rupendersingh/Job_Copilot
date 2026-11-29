@@ -5,6 +5,9 @@
 <body><header class="top"><strong>JobCopilot</strong> &middot; Current application page
 <nav><a href="/applications">Application history</a></nav></header><main>
 <h1>Review the current application page</h1>
+<p><a href="/workday-applications">Workday history and manual submission report</a></p>
+{% if workday_run_id %}<p><a href="/workday-applications/{{ workday_run_id }}">This application's page progress</a></p>{% endif %}
+{% if tracking_error %}<p class="banner error" role="alert">{{ tracking_error }}</p>{% endif %}
 <p>Open a posting, then sign in and move to the application page yourself in the new browser.
 Passwords, OTPs and CAPTCHA are handled by you. Scan only when credential entry is finished.</p>
 <form method="post" action="/discovery-browser/open">
@@ -17,7 +20,8 @@ Passwords, OTPs and CAPTCHA are handled by you. Scan only when credential entry 
 <form method="post" action="/discovery-browser/close"><button type="submit">Close discovery browser</button></form>
 <p>Scanning does not reload or navigate. Move between wizard pages yourself, then scan again.
 Choose Review current Workday page to scan it again and review profile proposals for that page.
-Completed reviews can fill approved text fields in this browser. Starting another review, rescanning or closing this browser
+Completed reviews can fill approved supported fields in this browser; resume upload needs its own confirmation.
+My Experience review covers only the resume attachment. Starting another review, rescanning or closing this browser
 invalidates earlier page approvals.</p>
 <form method="post" action="/discovery-browser/review"><button type="submit">Review current Workday page</button></form>
 <p>Review scans and maps the page in one step; a separate scan is unnecessary.</p>
@@ -29,6 +33,19 @@ Inspect the browser before continuing. No Next, Save, Add or Submit button was c
 {% for field in fill_result.fields %}<tr><td>{{ field.label or 'Unknown label' }}</td>
 <td>{{ field.status }}</td><td>{{ field.reason }}</td></tr>{% endfor %}
 </tbody></table>
+{% endif %}
+{% if upload_preview %}
+<h2>Confirm resume upload</h2>
+<p>Upload <strong>{{ upload_preview.filename }}</strong> into <strong>{{ upload_preview.destination }}</strong>
+on the reviewed employer application. This sends the document to the employer.</p>
+<form method="post" action="/discovery-browser/fill">
+<input type="hidden" name="review_id" value="{{ upload_preview.review_id }}">
+<p><label><input type="checkbox" name="confirm_fill" value="yes" required>
+I confirm filling the approved supported fields from this page review.</label></p>
+<p><label><input type="checkbox" name="confirm_upload" value="yes" required>
+I separately confirm uploading {{ upload_preview.filename }} to this employer.</label></p>
+<button type="submit">Fill approved page and upload resume</button>
+</form>
 {% endif %}
 {% if message %}<p role="status">{{ message }}</p>{% endif %}
 {% if result %}

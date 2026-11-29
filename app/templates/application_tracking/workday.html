@@ -1,0 +1,39 @@
+{% extends "application_tracking/base.html" %}
+{% block title %}Workday application history{% endblock %}
+{% block content %}
+<h1>Workday application history</h1>
+<p><a href="/workday-applications">All Workday runs</a> · <a href="/discovery-browser">Current application page</a></p>
+<p>Each browser session records one application across page reviews and fills.
+Move between pages and submit yourself. A verified fill describes approved fields only;
+it does not establish page or application completion. Review summaries are not captured.</p>
+{% if error %}<p class="banner error" role="alert">{{ error }}</p>{% endif %}
+{% if run %}
+<h2>Application run</h2>
+<p style="overflow-wrap:anywhere">{{ run.application_url }}</p>
+<p>Session: <strong>{{ run.state }}</strong> · Started {{ run.created_at }} · Updated {{ run.updated_at }}</p>
+{% if run.state == 'active' %}<p>This is the last recorded session state. Window closure or session expiry is detected on the next inspection.</p>{% endif %}
+{% if run.state in ['interrupted', 'session_lost'] %}<p>The browser session cannot be restored. Inspect any uncertain result yourself. No fill is retried.</p>{% endif %}
+<h2>Page progress</h2>
+{% set page_names = {'applyFlowMyInfoPage': 'My Information', 'applyFlowMyExpPage': 'My Experience (resume only)', 'applyFlowPrimaryQuestionsPage': 'Application Questions', 'applyFlowVoluntaryDisclosuresPage': 'Voluntary Disclosures'} %}
+{% for event in events %}
+<article><h3>{{ page_names.get(event.page_key, 'Browser session') }}: {{ event.state | replace('_', ' ') }}</h3>
+<p style="overflow-wrap:anywhere">{{ event.occurred_at }}{% if event.review_id %} · Review <code>{{ event.review_id }}</code>{% endif %}</p>
+{% if event.state in ['fill_verified','fill_stopped'] %}<p>{{ event.verified_count }} approved fields verified; {{ event.manual_count }} fields need manual handling.</p>{% endif %}
+{% if event.state in ['fill_started','fill_uncertain'] %}<p>This entry alone does not establish a verified fill.</p>{% endif %}
+</article>
+{% endfor %}
+<h2>Your submission report</h2>
+<p>Technical submission: not observed by JobCopilot. Your report: <strong>{{ run.user_report | replace('_',' ') }}</strong>
+{% if run.reported_at %} ({{ run.reported_at }}){% endif %}.</p>
+<form method="post" action="/workday-applications/{{ run.run_id }}/report">
+<label for="status">What did you do on Workday?</label>
+<select id="status" name="status">
+{% for status, label in [('not_reported','Not reported'),('reported_submitted','I submitted manually'),('reported_not_submitted','I have not submitted')] %}
+<option value="{{ status }}" {% if run.user_report == status %}selected{% endif %}>{{ label }}</option>
+{% endfor %}</select><button type="submit">Save my report</button></form>
+{% elif runs is not none %}
+{% for item in runs %}<article><h2><a href="/workday-applications/{{ item.run_id }}">Open application run</a></h2>
+<p style="overflow-wrap:anywhere">{{ item.application_url }}</p><p>{{ item.state }} · {{ item.updated_at }} · Your report: {{ item.user_report | replace('_',' ') }}</p></article>
+{% else %}<p>No Workday runs recorded yet. Open a Workday posting from Current application page to start a run.</p>{% endfor %}
+{% endif %}
+{% endblock %}

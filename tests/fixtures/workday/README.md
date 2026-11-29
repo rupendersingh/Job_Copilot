@@ -1,5 +1,7 @@
 # Workday reconnaissance evidence and synthetic fixtures (M12.2)
 
+This is the accepted M12 observation record, not a current runtime capability or milestone-status guide. Statements such as "not observed" and "no runtime code" below describe that capture period. Current implementation and later evidence are in the [Workday SOP](../../../architecture/workday.md); current authorization is in the [task plan](../../../task_plan.md).
+
 Status: M12.2 **ACCEPTED by the user on 2026-11-23**, including the documented
 evidence gaps below. These are observations from one employer and one application,
 not a Workday-wide contract or evidence of fill support. Operational procedure and

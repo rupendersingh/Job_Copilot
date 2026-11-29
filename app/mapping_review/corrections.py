@@ -8,6 +8,7 @@ Error messages never echo the submitted value.
 from __future__ import annotations
 
 import re
+from datetime import date
 
 from pydantic import HttpUrl, TypeAdapter, ValidationError
 
@@ -45,6 +46,13 @@ def validate_correction(field: DiscoveredField, raw_value: str | None) -> str:
         raise CorrectionInvalidError("A correction must be a non-blank value.")
     value = raw_value.strip()
     kind = field.control_type
+    if field.html_type == "workday-full-date":
+        try:
+            if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+                raise ValueError
+            date.fromisoformat(value)
+        except ValueError:
+            raise CorrectionInvalidError("Use a valid calendar date in YYYY-MM-DD format.") from None
     if _has_control_chars(value, allow_newlines=kind == "textarea"):
         raise CorrectionInvalidError("The correction contains control characters.")
     if len(value) > (MAX_TEXTAREA if kind == "textarea" else MAX_TEXT):

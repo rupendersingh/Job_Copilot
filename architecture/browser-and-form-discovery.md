@@ -1,25 +1,6 @@
 # Browser lifecycle SOP
 
-**M15 current update (2026-11-26, in progress):** the current-page browser now
-supports approved text filling after completed signed Workday review and explicit
-confirmation through `POST /discovery-browser/fill`. It uses the same temporary
-page, never navigates after opening the posting, preserves existing values and
-requires immediate/final read-back. Each review allows one attempt. Dropdowns,
-dates and uploads remain unsupported. Read-only Scan/Review behavior is unchanged;
-Review already scans/maps so a separate Scan is unnecessary. This supersedes
-historical no-fill statements below. See [current Workday SOP](workday.md).
-
-M13 (2026-11-23) adds a separate headed current-page discovery session at
-`/discovery-browser`; see [Workday SOP](workday.md#milestone-13-current-page-discovery-2026-11-23).
-Initial Open navigates once; Scan never navigates. Manual sign-in only. Existing
-Greenhouse URL discovery and the APIs below retain their behavior.
-
-M14 (authorized 2026-11-25) adds `POST /discovery-browser/review`: a new read-only
-scan of a captured Workday step starts the shared signed review flow. Fixed visible
-page markers identify the supported steps; snapshots also bind page structure and
-safe URLs. Review operations recheck the page through this browser's worker;
-explicit rescan/close or changed/closed/gated pages invalidate the earlier review.
-No Workday fill or navigation action is added. See the M14 section of the Workday SOP.
+Workday current-page scanning, page-bound review, scoped filling and session tracking use the temporary browser described in the [Workday SOP](workday.md). Initial Open navigates once; Scan never navigates. Sign-in and wizard navigation stay manual. Detailed Greenhouse discovery rules below remain provider-specific; they do not define Workday widget support.
 
 ## Goal and scope
 

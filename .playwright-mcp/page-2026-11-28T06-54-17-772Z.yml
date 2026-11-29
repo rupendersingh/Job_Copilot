@@ -1,0 +1,55 @@
+- generic [active] [ref=e1]:
+  - banner [ref=e2]:
+    - strong [ref=e3]: JobCopilot
+    - text: · application history (local records; nothing here starts, retries or submits anything)
+    - navigation [ref=e4]:
+      - link "History" [ref=e5] [cursor=pointer]:
+        - /url: /applications
+      - link "Scan current page" [ref=e6] [cursor=pointer]:
+        - /url: /discovery-browser
+      - link "New review" [ref=e7] [cursor=pointer]:
+        - /url: /reviews/new
+      - link "Filling" [ref=e8] [cursor=pointer]:
+        - /url: /executions/new
+      - link "Submission" [ref=e9] [cursor=pointer]:
+        - /url: /submissions/new
+  - main [ref=e10]:
+    - heading "Workday application history" [level=1] [ref=e11]
+    - paragraph [ref=e12]:
+      - link "All Workday runs" [ref=e13] [cursor=pointer]:
+        - /url: /workday-applications
+      - text: ·
+      - link "Current application page" [ref=e14] [cursor=pointer]:
+        - /url: /discovery-browser
+    - paragraph [ref=e15]: Each browser session records one application across page reviews and fills. Move between pages and submit yourself. A verified fill describes approved fields only; it does not establish page or application completion. Review summaries are not captured.
+    - heading "Application run" [level=2] [ref=e16]
+    - paragraph [ref=e17]: https://mavenir.wd1.myworkdayjobs.com/Mavenir_Careers/job/Bangalore-India/Senior-Member-of-Technical-Staff---III--Testing---Validation_R0016290-1
+    - paragraph [ref=e18]:
+      - text: "Session:"
+      - strong [ref=e19]: active
+      - text: · Started 2026-11-28T06:40:57.705629+00:00 · Updated 2026-11-28T06:43:10.725151+00:00
+    - paragraph [ref=e20]: This is the last recorded session state. Window closure or session expiry is detected on the next inspection.
+    - heading "Page progress" [level=2] [ref=e21]
+    - article [ref=e22]:
+      - 'heading "Browser session: opened" [level=3] [ref=e23]'
+      - paragraph [ref=e24]: 2026-11-28T06:40:57.744734+00:00
+    - article [ref=e25]:
+      - 'heading "My Information: inspection ready" [level=3] [ref=e26]'
+      - paragraph [ref=e27]: 2026-11-28T06:43:10.251212+00:00
+    - article [ref=e28]:
+      - 'heading "My Information: review ready" [level=3] [ref=e29]'
+      - paragraph [ref=e30]:
+        - text: 2026-11-28T06:43:10.725151+00:00 · Review
+        - code [ref=e31]: review_deaa2749db3f4362901cbfae65e93090
+    - heading "Your submission report" [level=2] [ref=e32]
+    - paragraph [ref=e33]:
+      - text: "Technical submission: not observed by JobCopilot. Your report:"
+      - strong [ref=e34]: not reported
+      - text: .
+    - generic [ref=e35]:
+      - text: What did you do on Workday?
+      - combobox "What did you do on Workday?" [ref=e36]:
+        - option "Not reported" [selected]
+        - option "I submitted manually"
+        - option "I have not submitted"
+      - button "Save my report" [ref=e37] [cursor=pointer]

@@ -36,6 +36,8 @@ from app.application_submission.service import ApplicationSubmissionService
 from app.application_tracking.repository import TrackingRepository
 from app.application_tracking.routes import build_router as build_tracking_router
 from app.application_tracking.service import ApplicationTrackingService
+from app.application_tracking.repository import WorkdayTracking
+from app.application_tracking.workday_routes import build_router as build_workday_tracking_router
 from app.browser.browser_session import BrowserSession
 from app.candidate_profile.service import ProfileService
 
@@ -50,6 +52,7 @@ async def lifespan(_app: FastAPI):
     """
     submission_repository.initialize()
     tracking_repository.initialize()  # Milestone 10: schema, then in-flight runs become ``interrupted``
+    workday_tracking.initialize()
     try:
         yield
     finally:
@@ -72,7 +75,10 @@ job_page_reader = JobPageReader()
 job_parser = JobParser()
 job_repository = JobRepository(Path("data") / "jobcopilot.sqlite3")
 form_discovery_service = FormDiscoveryService()
-discovery_browser_service = DiscoveryBrowserService()
+workday_tracking = WorkdayTracking(Path("data") / "jobcopilot.sqlite3")
+discovery_browser_service = DiscoveryBrowserService(tracking=workday_tracking)
+app.include_router(build_workday_tracking_router(lambda: workday_tracking,
+                                               lambda: discovery_browser_service.tracking_error))
 atexit.register(lambda: discovery_browser_service.close())
 app.include_router(build_discovery_router(lambda: discovery_browser_service, lambda: mapping_review_service))
 field_mapping_service = FieldMappingService(Path("candidate_data") / "profile.yaml")

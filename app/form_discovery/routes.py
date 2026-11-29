@@ -25,10 +25,12 @@ def build_router(get_service: Callable[[], DiscoveryBrowserService],
     router = APIRouter()
 
     def render(request: Request, *, result: CurrentPageReport | None = None,
-               message: str | None = None, status: int = 200, fill_result=None) -> HTMLResponse:
+               message: str | None = None, status: int = 200, fill_result=None, upload_preview=None) -> HTMLResponse:
         response = TEMPLATES.TemplateResponse(request=request, name="form_discovery/current.html",
                                              context={"result": result, "message": message,
-                                                      "fill_result": fill_result}, status_code=status)
+                                                      "fill_result": fill_result, "upload_preview": upload_preview,
+                                                      "workday_run_id": get_service().run_id,
+                                                      "tracking_error": get_service().tracking_error}, status_code=status)
         response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -81,6 +83,22 @@ def build_router(get_service: Callable[[], DiscoveryBrowserService],
         return RedirectResponse(f"/reviews/{view.review_id}", status_code=303,
                                 headers={"Cache-Control": "no-store"})
 
+    @router.post("/discovery-browser/upload-preview")
+    async def upload_preview(request: Request):
+        _check_origin(request)
+        body = await request.body()
+        try:
+            fields = parse_qs(body.decode("utf-8")) if len(body) <= 1024 else {}
+        except UnicodeError:
+            fields = {}
+        if get_reviews is None or set(fields) != {"review_id"} or len(fields["review_id"]) != 1:
+            return render(request, message="Invalid upload preview request.", status=422)
+        try:
+            preview = await run_in_threadpool(get_service().preview_resume, get_reviews(), fields["review_id"][0])
+            return render(request, upload_preview=preview)
+        except (DiscoveryBrowserError, DiscoveryInProgressError, ReviewError) as error:
+            return render(request, message=str(error), status=409)
+
     @router.post("/discovery-browser/fill")
     async def fill(request: Request):
         _check_origin(request)
@@ -92,10 +110,14 @@ def build_router(get_service: Callable[[], DiscoveryBrowserService],
         except UnicodeError:
             return render(request, message="Invalid fill request.", status=422)
         review_ids = fields.get("review_id", [])
+        if (set(fields) - {"review_id", "confirm_fill", "confirm_upload"}
+                or fields.get("confirm_upload", ["no"]) not in (["yes"], ["no"])):
+            return render(request, message="Invalid fill request.", status=422)
         if get_reviews is None or len(review_ids) != 1 or fields.get("confirm_fill") != ["yes"]:
             return render(request, message="Confirm filling the approved fields first.", status=422)
         try:
-            result = await run_in_threadpool(get_service().fill_review, get_reviews(), review_ids[0])
+            result = await run_in_threadpool(get_service().fill_review, get_reviews(), review_ids[0],
+                                            fields.get("confirm_upload") == ["yes"])
         except (DiscoveryBrowserError, DiscoveryInProgressError, ReviewError) as error:
             return render(request, message=str(error), status=409)
         return render(request, fill_result=result)

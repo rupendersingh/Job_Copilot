@@ -1,0 +1,22 @@
+{
+  "AGENTS.md": "56e84a53b7c6893985edd19a4129c73a398f2fb453c5fe372504c352f2f0d41b",
+  "BLAST.md": "7f4748efc48d459ff635f6645939b35de0032aadae2c0fb113446152e1a2b426",
+  "CHATGPT_HANDOFF.md": "a464ecf5d31f78a0913b0a99056c30b4f6fe2b4329d5b158c597040ed88ebdae",
+  "CLAUDE.md": "77cdeb6d0bddbe68b87899c06c4bce58c12843659d62eba858e47a915d3ba701",
+  "findings.md": "40ac87e670ffa159a2f4262dedac2bc2632d6a762b3f9f0f0a8de5b2c79dffa7",
+  "progress.md": "96612bb6dc791c23e927cf076f997849376695a7e5d0dac6aeb6bc19da3fc2b5",
+  "README.md": "cad559eb33987e3f6d05b1df0a4900811e02e6f885ee34368d1ef9b3341a4a0e",
+  "task_plan.md": "01e6a6ee83a9884076a7a08cafd933a6a69868082d76666d186293b1a75a46f8",
+  "architecture/application-execution.md": "3be2ed2d20863b4c5fc76eb45daef95969186fc8721080a31b26b9760c7bce8b",
+  "architecture/application-lifecycle.md": "dbda1960914afda9b8c020ec6ea70fed73347092e5a36e79694dd3bc5b559b89",
+  "architecture/application-submission.md": "00b659d6c539e616c82a6a0dbed03b912b2abcbfc7dd918502826eb552fe7a15",
+  "architecture/application-tracking.md": "0158db483b931bd58b4d590635e5e9941b587587d3371aeeb6dbfeb7a612018d",
+  "architecture/browser-and-form-discovery.md": "2ff85ed0b93114f0b6eef101185e714c038f10ca3940b90e690d2f829def01ff",
+  "architecture/data-contracts.md": "41122fd90c12bb8b45051a54f15521f4915d953ee559c13564b164cdb3e23bf2",
+  "architecture/field-mapping.md": "900e3d152536160c0781ab1d949e3cee5fb5416b93e976a85280ff1674b9982e",
+  "architecture/job-intelligence.md": "ac19e53dc9a1edd7a41154c2ce512385852bde1c62b3fb915cb87e155c7ae268",
+  "architecture/review-and-approval.md": "a8a22553790df0f48760ac3b8802807a6d1a2773d37329b5d53229f846ef12ad",
+  "architecture/system-overview.md": "a9d0e81d6e532a88351c9f1e185104c0bf3e2315e4e54ee3a12887177f477841",
+  "architecture/workday.md": "87493124fa6dcfe358e851d3d280652186b957e6681514443b7d4c73b04c1321",
+  "tests/fixtures/workday/README.md": "719baebdbe806f67a168d018715a7d4ca446dc66a6023571ecc7c1018814d0e1"
+}

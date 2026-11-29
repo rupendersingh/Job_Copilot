@@ -35,7 +35,7 @@ def services(tmp_path):
     })
     profile.write_text(yaml.safe_dump(data), encoding="utf-8")
     reviews = MappingReviewService(profile)
-    browser = DiscoveryBrowserService(lambda: BrowserSession())
+    browser = DiscoveryBrowserService(lambda: BrowserSession(), profile_path=profile, base_dir=tmp_path)
     browser.launch("about:blank")
     browser._opened_url = URL
     browser._worker.call(lambda _: browser._page.route(
@@ -76,7 +76,7 @@ def test_information_aliases_schema_gaps_and_no_browser_interaction(services):
                   "Local Given Name(s)", "Local Family Name", "Phone Extension"):
         assert fields[label].proposed_value is None
         assert fields[label].allowed_actions == []
-    for label in ("Country", "Country Phone Code", "Phone Device Type"):
+    for label in ("Country", "Country Phone Code"):
         assert fields[label].mapping_status == "unsupported"
         with pytest.raises(DecisionNotAllowedError):
             reviews.decide(view.review_id, fields[label].field_id, DecisionRequest(action="approve"))
@@ -146,7 +146,7 @@ def test_changed_page_refuses_decisions_and_complete(services):
         reviews.complete(view.review_id)
 
 
-@pytest.mark.parametrize("filename", ["my-experience.html", "application-chooser.html"])
+@pytest.mark.parametrize("filename", ["application-chooser.html"])
 def test_unapproved_or_repeatable_steps_refuse_review(services, filename):
     browser, reviews, _ = services
     html = (FIXTURES / filename).read_text(encoding="utf-8")

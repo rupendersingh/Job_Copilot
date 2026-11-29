@@ -1,4 +1,4 @@
-"""Fill approved Workday text controls in the existing session; never navigate."""
+"""Fill approved supported Workday controls in the existing session; never navigate."""
 
 from collections.abc import Callable
 
@@ -13,6 +13,8 @@ from app.application_execution.page_verifier import compare_structure
 from app.application_execution.readback_verifier import verify
 from app.form_discovery.current_page import CurrentPageReport
 from app.form_discovery.models import DiscoveredField
+from app.form_discovery.workday_widgets import WIDGET_TYPES, execute_widget, resolve_widget, verify_widget, widget_has_value
+from app.application_execution.resume_resolver import ResumeFile, ResumeProblem
 
 TEXT_CONTROLS = frozenset({"text", "email", "tel", "url", "textarea"})
 
@@ -32,13 +34,24 @@ class WorkdayFillResult(BaseModel):
 def fill_text_fields(page: Page, approved: VerifiedApproval,
                      inspect: Callable[[], CurrentPageReport], expected_binding: str,
                      binding_for: Callable[[CurrentPageReport], str],
-                     still_current: Callable[[], bool]) -> WorkdayFillResult:
+                     still_current: Callable[[], bool],
+                     resumes: dict[str, ResumeFile | ResumeProblem] | None = None) -> WorkdayFillResult:
     """Recheck structure before each write and read back twice. No retries or values in results."""
     result = WorkdayFillResult(status="stopped", fields=[
         WorkdayFieldResult(label=entry.field_label, status="not_attempted", reason="stopped")
         for entry in approved.entries()], manual_count=len([
             entry for entry in approved.artifact.not_approved_fields if entry.reason != "informational"]))
     entries = approved.entries()
+
+    def resolve(field: DiscoveredField) -> ResolvedTarget:
+        if field.html_type in WIDGET_TYPES:
+            return resolve_widget(page, field)
+        if field.control_type in TEXT_CONTROLS:
+            return resolve_target(page, field)
+        return ResolvedTarget(field=field, problem="unsupported_control")
+
+    def readback(operation: PlannedOperation, target: ResolvedTarget) -> tuple[bool, str]:
+        return verify_widget(operation, target) if target.field.html_type in WIDGET_TYPES else verify(operation, target)
 
     def fresh_pairs() -> dict[str, DiscoveredField]:
         if not still_current():
@@ -64,10 +77,8 @@ def fill_text_fields(page: Page, approved: VerifiedApproval,
 
     try:
         pairs = fresh_pairs()
-        targets = {e.field_id: (
-            resolve_target(page, pairs[e.field_id]) if pairs[e.field_id].control_type in TEXT_CONTROLS
-            else ResolvedTarget(field=pairs[e.field_id], problem="unsupported_control")) for e in entries}
-        plan = plan_operations(approved, targets, {})
+        targets = {e.field_id: resolve(pairs[e.field_id]) for e in entries}
+        plan = plan_operations(approved, targets, resumes or {})
         skips = {item.field_id: item for item in plan.skipped}
         operations = {item.field_id: item for item in plan.operations}
         for index, entry in enumerate(entries):
@@ -77,16 +88,23 @@ def fill_text_fields(page: Page, approved: VerifiedApproval,
                 row.status, row.reason = skipped.status, skipped.reason
                 continue
             pairs = fresh_pairs()
-            target = resolve_target(page, pairs[entry.field_id])
-            if target.problem or target.preexisting or has_existing_value(target):
+            target = resolve(pairs[entry.field_id])
+            existing = widget_has_value if target.field.html_type in WIDGET_TYPES else has_existing_value
+            if target.problem or target.preexisting or existing(target):
                 row.status, row.reason = "skipped", target.problem or "preexisting_value"
                 continue
             operation = operations[entry.field_id]
             if not still_current():
                 return stopped()
             row.status, row.reason = "failed", "fill_error"
-            execute(operation, target)
-            ok, reason = verify(operation, target)
+            if target.field.html_type in WIDGET_TYPES:
+                def before_write() -> bool:
+                    fresh_pairs()
+                    return still_current()
+                execute_widget(page, operation, target, before_write)
+            else:
+                execute(operation, target)
+            ok, reason = readback(operation, target)
             if not ok:
                 row.status, row.reason = "mismatch", reason
                 return stopped()
@@ -94,8 +112,8 @@ def fill_text_fields(page: Page, approved: VerifiedApproval,
             filled.append((operation, index))
         pairs = fresh_pairs()
         for operation, index in filled:
-            target = resolve_target(page, pairs[operation.field_id])
-            ok, reason = verify(operation, target)
+            target = resolve(pairs[operation.field_id])
+            ok, reason = readback(operation, target)
             if target.problem or not ok:
                 result.fields[index].status = "mismatch"
                 result.fields[index].reason = target.problem or reason

@@ -184,6 +184,8 @@ def _build_fields(controls: list[RawControl], discovery_id: str) -> list[Discove
 
 
 def _control_type(kind: str, control: RawControl) -> tuple[ControlType, list[FieldIssue]]:
+    if control.type in {"workday-phone-type", "workday-full-date", "workday-resume"}:
+        return {"workday-phone-type": "select", "workday-full-date": "text", "workday-resume": "file"}[control.type], []
     if kind in {"radio_group", "unnamed_radio"}:
         return "radio_group", []
     if kind == "checkbox_group":

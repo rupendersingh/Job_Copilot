@@ -108,14 +108,35 @@ _SCAN_SCRIPT = r"""
   ].join(',');
 
   const controls = [];
-  for (const el of document.querySelectorAll(nativeSelector + ',' + customSelector)) {
+  const fullDate = (el) => !!workday && el.matches('[data-automation-id="dateInputWrapper"][role="group"][id]') &&
+    el.closest('[data-automation-id="applyFlowPrimaryQuestionsPage"], [data-automation-id="applyFlowVoluntaryDisclosuresPage"]') &&
+    !el.querySelector('input[type="password"],input[autocomplete="one-time-code"]') &&
+    [...el.querySelectorAll('input')].every(input=>['text','number'].includes(input.type)) &&
+    ![...el.querySelectorAll('input')].some(input=>/otp|one[_-]?time|verification[_-]?code/i.test((input.id||'')+' '+(input.name||''))) &&
+    el.querySelectorAll('input').length === 3 && ['Month','Day','Year'].every(part =>
+      el.querySelectorAll('input[role="spinbutton"][data-automation-id="dateSection'+part+'-input"][id]').length === 1);
+  for (const el of document.querySelectorAll(nativeSelector + ',' + customSelector + (workday ? ',[data-automation-id="dateInputWrapper"][role="group"]' : ''))) {
+    const dateGroup = fullDate(el);
+    if (workday && !dateGroup && fullDate(el.closest('[data-automation-id="dateInputWrapper"]') || document.documentElement)) continue;
     const isNative = el.matches(nativeSelector);
-    if (!isNative && el.querySelector(nativeSelector)) continue;  // container of a native control
+    if (!isNative && !dateGroup && el.querySelector(nativeSelector)) continue;  // container of a native control
     const tag = el.tagName.toLowerCase();
     let type = null;
     if (tag === 'input' || tag === 'button') type = (el.type || '').toLowerCase() || null;
     if (tag === 'select') type = el.multiple ? 'select-multiple' : 'select-one';
+    const phoneType = !!workday && el.matches('button[type="button"][id="phoneNumber--phoneType"][name="phoneType"][aria-haspopup="listbox"]') &&
+      !!el.closest('[data-automation-id="applyFlowMyInfoPage"]');
+    const uploadWrapper = workday && el.closest('[data-automation-id="attachments-FileUpload"]');
+    const resume = !!uploadWrapper && el.matches('input[type="file"][data-automation-id="file-upload-input-ref"]') &&
+      !!el.closest('[data-automation-id="applyFlowMyExpPage"]') &&
+      uploadWrapper.querySelectorAll('input[type="file"]').length === 1 &&
+      uploadWrapper.querySelectorAll('button[type="button"][id="resumeAttachments--attachments"][data-automation-id="select-files"]').length === 1;
+    if (phoneType) type = 'workday-phone-type';
+    if (dateGroup) type = 'workday-full-date';
+    if (resume) type = 'workday-resume';
     if (workday) {
+      const phoneButton = document.querySelector('button[id="phoneNumber--phoneType"][name="phoneType"][aria-haspopup="listbox"]');
+      if (el.matches('[role="listbox"][id]') && phoneButton?.getAttribute('aria-controls') === el.id) continue;
       // The selected-items display is part of the search widget, not a choice field.
       if (!isNative && el.closest('[data-automation-id="selectedItemList"]')) continue;
       // Observed dropdowns have an anonymous, explicitly hidden text helper.
@@ -143,22 +164,22 @@ _SCAN_SCRIPT = r"""
       name: attr(el, 'name'),
       element_id: el.id || null,
       form_index: formIndex(el),
-      label_candidates: labelCandidates(el, isButton),
+      label_candidates: resume ? [{source:'label_for',text:'Resume'}] : labelCandidates(el, isButton),
       group_label_candidates: group.candidates,
       group_aria_required: group.ariaRequired,
-      required_attribute: el.hasAttribute('required'),
-      aria_required: attr(el, 'aria-required'),
+      required_attribute: el.hasAttribute('required') || (!!dateGroup && !!el.querySelector('input[required]')),
+      aria_required: dateGroup && el.querySelector('input[aria-required="true"]') ? 'true' : attr(el, 'aria-required'),
       autocomplete: attr(el, 'autocomplete'),
-      aria_hidden: el.closest('[aria-hidden="true"]') !== null,
-      tabindex: attr(el, 'tabindex'),
-      visible: isVisible(el),
-      disabled: isNative ? el.matches(':disabled') : el.getAttribute('aria-disabled') === 'true',
-      multiple: tag === 'select' ? el.multiple : false,
-      accept: tag === 'input' && type === 'file' ? attr(el, 'accept') : null,
-      options,
-      is_custom: !isNative || (!!workday && (
+      aria_hidden: !resume && el.closest('[aria-hidden="true"]') !== null,
+      tabindex: resume ? null : attr(el, 'tabindex'),
+      visible: resume ? isVisible(uploadWrapper.querySelector('button[data-automation-id="select-files"]')) : isVisible(el),
+      disabled: (isNative ? el.matches(':disabled') : el.getAttribute('aria-disabled') === 'true') || (!!dateGroup && !!el.querySelector('input:disabled')),
+      multiple: tag === 'select' || resume ? el.multiple : false,
+      accept: tag === 'input' && (type === 'file' || resume) ? attr(el, 'accept') : null,
+      options: phoneType ? ['Fax','Landline','Mobile','Pager'].map(label=>({label,is_placeholder:false,disabled:false})) : options,
+      is_custom: !(phoneType || dateGroup || resume) && (!isNative || (!!workday && (
         el.matches('select, [aria-haspopup], [role="spinbutton"], [role="combobox"], input[type="file"]') ||
-        el.closest('[data-automation-id="multiSelectContainer"], [data-automation-id="multiselectInputContainer"], [data-automation-id="dateInputWrapper"]') !== null)),
+        el.closest('[data-automation-id="multiSelectContainer"], [data-automation-id="multiselectInputContainer"], [data-automation-id="dateInputWrapper"]') !== null))),
     });
   }
 

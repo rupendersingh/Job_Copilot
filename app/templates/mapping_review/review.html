@@ -48,14 +48,24 @@ Changing pages, rescanning or closing the browser invalidates this review.</p>
       yours to answer in the form. Nothing was filled.</p>
       <form method="post" action="/reviews/{{ view.review_id }}/verify"><button type="submit">Verify approval integrity</button></form>
       {% if view.page_label and view.approval.approved_fields %}
+      {% if view.approval.approved_fields|rejectattr('control_type', 'equalto', 'file')|list %}
       <form method="post" action="/discovery-browser/fill">
         <input type="hidden" name="review_id" value="{{ view.review_id }}">
-        <p>Fill the approved text fields below in the open Workday page. Existing values stay untouched.
-        Dropdowns, dates and attachments still need manual handling.</p>
+        <p>Fill the approved supported fields below in the open Workday page. Existing values stay untouched.
+        Unrecognized widgets and repeated experience sections need manual handling.
+        Dates use YYYY-MM-DD. Inspect all results before continuing yourself.</p>
         <label><input type="checkbox" name="confirm_fill" value="yes" required>
           I have checked the approved values below and confirm filling this page.</label>
         <button type="submit">Fill approved fields on this page</button>
       </form>
+      {% endif %}
+      {% for entry in view.approval.approved_fields if entry.control_type == 'file' %}
+      <form method="post" action="/discovery-browser/upload-preview">
+        <input type="hidden" name="review_id" value="{{ view.review_id }}">
+        <p>Preview the approved file for separate upload confirmation.</p>
+        <button type="submit">Preview approved resume upload</button>
+      </form>
+      {% endfor %}
       {% endif %}
       <details><summary>Approval artifact (JSON)</summary><pre>{{ view.approval.model_dump_json(indent=2) }}</pre></details>
     </section>

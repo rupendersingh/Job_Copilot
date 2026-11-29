@@ -513,9 +513,13 @@ def test_identifiers_are_unique_and_follow_the_approved_format(session) -> None:
     assert strip(first) == strip(second)
 
 
-def test_form_discovery_package_does_not_touch_candidate_data_or_storage() -> None:
+def test_read_only_discovery_modules_do_not_touch_candidate_data_or_storage() -> None:
     package = Path(main_module.__file__).parent / "form_discovery"
-    source = "\n".join(path.read_text(encoding="utf-8") for path in package.glob("*.py"))
+    # M15 execution in the existing browser is checked separately by
+    # test_workday_static_safety. The original scanner/builder stay read-only.
+    execution_modules = {"browser_service.py", "workday_fill.py", "workday_widgets.py"}
+    source = "\n".join(path.read_text(encoding="utf-8") for path in package.glob("*.py")
+                       if path.name not in execution_modules)
     for forbidden in ("candidate_profile", "sqlite3", "open(", "write_text", "screenshot", ".fill(", ".click(",
                       ".type(", ".check(", "set_input_files", ".submit(", "logging"):
         assert forbidden not in source, forbidden

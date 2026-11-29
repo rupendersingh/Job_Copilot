@@ -1,16 +1,8 @@
 # Application Tracking SOP (Milestone 10 — Application Tracking)
 
-## Authorization and scope
+## Scope
 
-Authorized by the user on 2026-11-11 after the acceptance of Milestones 1–9, as the "Application Tracking" item of the
-original plan. Numbering (recorded in `BLAST.md` §14): **Milestone 10 = Application Tracking**, **Milestone 11 =
-Reliability and V1 Acceptance (not authorized)**. The four deliverables are M10.1 persisted runs and transitions, M10.2 a
-local history screen, M10.3 user-reported outcomes kept apart from technical verification, and M10.4 review of failed,
-blocked, cancelled and interrupted runs.
-
-Out of scope and not built: automatic retries, resubmission, workflow restart, background execution, scheduled jobs,
-notifications, analytics, bulk handling, new ATS providers, LLM features, new frameworks. Tracking **observes**; it never
-drives a workflow, never touches a browser and never writes the Milestone 9 table.
+Greenhouse tracking (M10/M11) and Workday session tracking (M16) use separate tables and lifecycles in the same local database. Authorization/acceptance belongs in the [task plan](../task_plan.md). The Greenhouse sections below describe runs attached to controlled execution; see the final section for Workday.
 
 ## Goal
 
@@ -158,10 +150,28 @@ existing assertion was weakened.
 * The history records runs from the moment a verified approval opens an execution; discovery, mapping and review remain
   transient by earlier user decisions and are referenced by id only.
 * After a restart, a `filled` or `partially_filled` run keeps that last known state; the detail page says no browser window
-  is open. The user can still record a report. *(Superseded 2026-11-12:)* an unknown outcome from a previous process
-  **can** now be reconciled through `/submissions/{id}` (linked from the history); the earlier limitation that this
-  needed the in-memory view no longer applies.
+  is open. The user can still record a report. An unknown outcome from a previous process can be reconciled through `/submissions/{id}`, linked from history.
 * Company and job title come from the Greenhouse page title pattern; other title shapes give "not identified".
 * Reasons are stable codes, not prose; the timeline shows them verbatim.
 * The screens were checked in headless Chromium on Windows at 1280px and 390px (light theme) with synthetic data served by
   the real application; no live Greenhouse run was performed for this milestone (none is required: tracking observes).
+
+## Workday session tracking (M16)
+
+Preconditions: a successful temporary Workday browser opening and writable local SQLite store. `WorkdayTracking` is implemented in `app/application_tracking/repository.py`; `workday.py` owns the event model, `workday_routes.py` owns the HTML routes, and `DiscoveryBrowserService` records events. It never drives browser actions or writes Greenhouse submission records.
+
+1. Opening starts a UUID run anchored to the sanitized posting URL with `opened` event and `active` state.
+2. Manual navigation retains the run. Scans/reviews/fills append fixed events and counts; revisiting a page appends another entry. Event `sequence` is globally increasing across the event table, not per-run.
+3. `closed`, `session_lost` and startup `interrupted` terminate event appends. No browser, approval or action resumes on restart. A blocked inspection is an event, not completion.
+4. Fill uncertainty records `fill_uncertain`; refusals and partial/stopped fills do not become verified success. Browser hooks surface tracking errors without turning the failure into permission to repeat a fill.
+5. The user can update the separate report on active or terminal runs. This changes only the latest report/time, with no technical submission claim or report timeline event.
+
+| Route | Behavior |
+|---|---|
+| `GET /workday-applications` | HTML session history; fixed storage-error banner on failure |
+| `GET /workday-applications/{run_id}` | HTML run details, ordered page events/counts and latest manual report |
+| `POST /workday-applications/{run_id}/report` | One form `status`: `not_reported`, `reported_submitted` or `reported_not_submitted`; origin/input checks; 303 on success, 422/404/503 on failure |
+
+All responses are no-store. There is no Workday JSON history API or free-text report note. Exact columns/vocabulary are in [data contracts](data-contracts.md#workday-tracking-contracts-m16); transitions are in [lifecycle](application-lifecycle.md#workday-session-lifecycle). Store only value-free metadata and retain it as application history until explicitly deleted.
+
+Verification covers persistence, restart, review/fill/refusal/uncertainty events, reports, privacy and storage failures in `tests/test_workday_tracking.py`, alongside the shared Workday checks. [Progress](../progress.md) separates focused/synthetic results from live evidence. M16 full regression had one SQLite-boundary failure before relocation to `repository.py`; post-fix focused checks passed but no second full run was performed; live manual reporting and an end-to-end Review journey remain unverified. No acceptance is inferred from these contracts.

@@ -255,3 +255,86 @@ class _Closing:
 
 
 __all__ = ["IllegalRunTransition", "TrackingRepository", "TrackingStoreError"]
+
+
+# Milestone 16: independent Workday run persistence.
+from typing import Any
+from uuid import uuid4
+from app.application_tracking.models import UserReportStatus
+from app.application_tracking.workday import WorkdayEvent
+from app.form_discovery.current_page import DiscoveryBrowserRequest, provider_for_url, safe_url
+
+
+class WorkdayTracking:
+    def __init__(self, path: Path) -> None:
+        self._path = path
+
+    def _connect(self) -> _Closing:
+        connection = sqlite3.connect(self._path, timeout=10)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys=ON")
+        return _Closing(connection)
+
+    def initialize(self) -> None:
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        with self._connect() as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS workday_runs (
+                run_id TEXT PRIMARY KEY, application_url TEXT NOT NULL,
+                state TEXT NOT NULL CHECK(state IN ('active','closed','session_lost','interrupted')),
+                created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+                user_report TEXT NOT NULL DEFAULT 'not_reported'
+                CHECK(user_report IN ('not_reported','reported_submitted','reported_not_submitted')),
+                reported_at TEXT)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS workday_page_events (
+                sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                run_id TEXT NOT NULL REFERENCES workday_runs(run_id), occurred_at TEXT NOT NULL,
+                state TEXT NOT NULL, page_key TEXT, review_id TEXT,
+                verified_count INTEGER NOT NULL, manual_count INTEGER NOT NULL)""")
+            for row in db.execute("SELECT run_id FROM workday_runs WHERE state='active'").fetchall():
+                self._append(db, row["run_id"], WorkdayEvent(state="interrupted"))
+
+    def start(self, url: str) -> str:
+        url = DiscoveryBrowserRequest(application_url=url).application_url
+        if provider_for_url(url) != "workday":
+            raise ValueError("Workday posting required.")
+        run_id, now = str(uuid4()), datetime.now(UTC).isoformat()
+        with self._connect() as db:
+            db.execute("INSERT INTO workday_runs(run_id, application_url, state, created_at, updated_at) "
+                       "VALUES(?,?,'active',?,?)", (run_id, safe_url(url), now, now))
+            self._append(db, run_id, WorkdayEvent(state="opened"))
+        return run_id
+
+    def append(self, run_id: str, event: WorkdayEvent) -> None:
+        with self._connect() as db:
+            self._append(db, run_id, event)
+
+    def _append(self, db: sqlite3.Connection, run_id: str, event: WorkdayEvent) -> None:
+        now = datetime.now(UTC).isoformat()
+        state = event.state if event.state in {"closed", "session_lost", "interrupted"} else "active"
+        if db.execute("UPDATE workday_runs SET state=?,updated_at=? WHERE run_id=? AND state='active'",
+                      (state, now, run_id)).rowcount != 1:
+            raise ValueError("Run is no longer active.")
+        db.execute("""INSERT INTO workday_page_events
+            (run_id,occurred_at,state,page_key,review_id,verified_count,manual_count)
+            VALUES(?,?,?,?,?,?,?)""", (run_id, now, event.state, event.page_key, event.review_id,
+                                      event.verified_count, event.manual_count))
+
+    def history(self) -> list[dict[str, Any]]:
+        with self._connect() as db:
+            return [dict(row) for row in db.execute("SELECT * FROM workday_runs ORDER BY updated_at DESC,run_id")]
+
+    def detail(self, run_id: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        with self._connect() as db:
+            row = db.execute("SELECT * FROM workday_runs WHERE run_id=?", (run_id,)).fetchone()
+            if row is None:
+                raise KeyError(run_id)
+            return dict(row), [dict(event) for event in db.execute(
+                "SELECT * FROM workday_page_events WHERE run_id=? ORDER BY sequence", (run_id,))]
+
+    def report(self, run_id: str, status: UserReportStatus) -> None:
+        if status not in {"not_reported", "reported_submitted", "reported_not_submitted"}:
+            raise ValueError("Invalid report.")
+        with self._connect() as db:
+            if db.execute("UPDATE workday_runs SET user_report=?,reported_at=? WHERE run_id=?",
+                          (status, datetime.now(UTC).isoformat(), run_id)).rowcount != 1:
+                raise KeyError(run_id)

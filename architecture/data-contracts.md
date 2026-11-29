@@ -1,16 +1,25 @@
 # Data Contracts
 
-## Status
+## Implemented contracts
 
-**M15 update, 2026-11-26:** current-page Workday text filling is partially
-implemented and focused-tested; M15 is in progress. No database or Greenhouse
-execution contract changed. See the current section of [Workday SOP](workday.md).
+**Workday control contracts:** recognized
+Workday controls reuse existing discovery types with provider-specific `html_type`
+markers: `workday-phone-type` / `select`, `workday-full-date` / `text`, and
+`workday-resume` / `file`. Full-date approval is a validated ISO YYYY-MM-DD string;
+the three segments are one field. Unknown/partial date groups stay unsupported.
+My Experience discovery makes all non-resume answer fields unsupported.
+`POST /discovery-browser/upload-preview` accepts only a completed `review_id`
+and returns a no-store filename/destination confirmation page. Fill additionally
+accepts `confirm_upload=yes`, default false, and requires the same unchanged
+previewed file. No client path, selector or fill value is accepted. Transient
+results still contain no candidate values or filenames. See [Workday SOP](workday.md)
+for live versus fixture verification limits.
 
 These are the approved contracts from `BLAST.md`. Unknown values stay `null`; unstructured dictionaries are not the intended long-term boundary contract.
 
 | Contract | Status | Pydantic model |
 |---|---|---|
-| Workday current-page fill results | Implemented, transient (M15 partial) | `app.form_discovery.workday_fill.WorkdayFieldResult`, `WorkdayFillResult` |
+| Workday current-page fill results | Implemented, transient; live limits in Workday SOP | `app.form_discovery.workday_fill.WorkdayFieldResult`, `WorkdayFillResult` |
 | Job record | Implemented (Milestone 3) | `app.job_intelligence.models.JobRecord` |
 | Candidate profile | Implemented (Milestone 4) | `app.candidate_profile.models.CandidateProfile` |
 | Discovered form field / discovery report | Implemented, transient (Milestone 5) | `app.form_discovery.models.DiscoveredField`, `DiscoveryReport` |
@@ -18,6 +27,7 @@ These are the approved contracts from `BLAST.md`. Unknown values stay `null`; un
 | Field mapping proposal / mapping report | Implemented, transient (Milestone 6) | `app.field_mapping.models.FieldMappingResult`, `MappingReport` |
 | Review decision / approval artifact | Implemented, transient (Milestone 7) | `app.mapping_review.models.DecisionRecord`, `ApprovalArtifact`, `ReviewView` |
 | Execution preview / per-field results | Implemented, transient (Milestone 8) | `app.application_execution.models.ExecutionView`, `ExecutionPreview`, `FieldResult` |
+| Workday session/event | Implemented, persisted (M16) | `app.application_tracking.workday.WorkdayEvent`; `WorkdayTracking` in `repository.py` returns row dictionaries |
 | Application run / run event | Implemented, persisted (Milestone 10) | `app.application_tracking.models.RunRecord`, `RunEvent`, views `RunSummary`, `RunDetail`, `HistoryView`; input `UserReportRequest` |
 
 `WorkdayFillResult` has `status`, `fields` and `manual_count`. Each
@@ -26,26 +36,7 @@ or actual values and are not persisted. Overall results are `verified`, `partial
 or `stopped`; `verified` covers approved writes only. Skipped/unattempted or
 unverified fields remain visible. The existing signed approval model is reused.
 
-Conceptual contracts become typed Pydantic models only when their milestone is explicitly authorized.
-
-## Job record (conceptual, BLAST.md §5.1)
-
-```json
-{
-  "job_id": "job_<id>",
-  "source_url": "https://job-boards.greenhouse.io/vmlenterprisesolutions/jobs/8441196002?gh_src=d228ed692us",
-  "ats": "greenhouse",
-  "company": null,
-  "title": null,
-  "location": null,
-  "description_text": null,
-  "requirements": [],
-  "extracted_at": null,
-  "extraction_status": "pending"
-}
-```
-
-Rules: preserve the supplied URL; keep unknown facts `null`; keep candidate and job facts separate; record extraction status and errors.
+Original conceptual examples are retained in the [archive](../docs/archive/2026-11-29-before-cleanup/architecture/data-contracts.md), not as active schemas.
 
 ## Milestone 3 job-intelligence extension
 
@@ -125,7 +116,7 @@ Rules:
 - Each factual value must be user-supplied or explicitly user-verified. A reusable or drafted answer carries `provenance` (`user_supplied`, `user_verified`, or `ai_generated`) and `verification_status` (`verified` or `unverified`). `ai_generated` content must remain `unverified`; after explicit user approval it is recorded as `user_verified`, not silently promoted.
 - Resume references identify local user files. They are not embedded in the profile and are excluded from version control.
 - Never infer dates, titles, degrees, certifications, compensation, notice period, authorization, experience duration, protected/demographic information, or credentials.
-- Unknown fields are rejected. Never store account passwords, browser cookies, OTPs, or authentication sessions.
+- Unknown fields are rejected.
 
 ### Local profile operations
 
@@ -147,24 +138,7 @@ Rules:
 | Failed-run temporary files | Delete after 7 days. |
 | Cookies, passwords, OTPs, authentication sessions | Never persist. |
 
-All private data remains local and is excluded from version control.
-
-## Discovered form field (conceptual, BLAST.md §5.3)
-
-```json
-{
-  "field_id": "field_<run_id>_<sequence>",
-  "label": "Full name",
-  "name": "first_name",
-  "control_type": "text",
-  "required": true,
-  "options": [],
-  "current_value": null,
-  "discovery_status": "supported"
-}
-```
-
-Rules: retain enough DOM metadata to re-check the control during the active run; verify locator uniqueness and visibility before interaction; persist only necessary evidence.
+All private data remains local and is excluded from version control. No automatic cleanup job is implemented. This policy also covers development/reconnaissance artifacts; the project owner or a separately authorized cleanup task performs manual deletion.
 
 ## Milestone 5 discovery report (implemented, transient)
 
@@ -172,7 +146,7 @@ Rules: retain enough DOM metadata to re-check the control during the active run;
 held in memory for the active request only and are never written to SQLite,
 JSON/YAML files, logs, or screenshots. Identifiers are temporary:
 `discovery_<uuid4 hex>` and `field_<discovery_id>_<sequence>`. They are unique
-only within one discovery. Persistent run storage is deferred to Milestone 8.
+only within one discovery. Persisted run/event metadata is documented under M10 and M16 below; discovery reports themselves remain transient.
 
 ```json
 {
@@ -244,7 +218,7 @@ Enumerations:
 Differences from the conceptual §5.3 contract:
 
 - `current_value` is intentionally **omitted**. Milestone 5 never reads control
-  values; read-back belongs to Milestone 7 verification.
+  values; write read-back belongs to Greenhouse M8 or Workday M15 execution.
 - `discovery_status` uses `supported`, `ambiguous`, `unsupported`,
   `informational`, and `restricted` instead of the single example value `supported`.
 - `sensitive` is added: true for credential-like fields, whose value is never read.
@@ -256,30 +230,6 @@ HTTP(S) URL on `greenhouse.io` or one of its subdomains.
 The raw browser evidence contract is `RawPageScan` / `RawControl`. It is
 internal, contains no control values, hidden-input values, or iframe URLs, and
 is discarded after the report is built.
-
-## Field mapping proposal (conceptual, BLAST.md §5.4)
-
-Superseded in shape by the Milestone 6 mapping report below; kept as history.
-
-```json
-{
-  "field_id": "field_<run_id>_<sequence>",
-  "candidate_data_path": "personal_information.full_name",
-  "proposed_value": null,
-  "source": "candidate_profile",
-  "match_status": "matched",
-  "confidence": null,
-  "reason": null,
-  "approval_status": "pending",
-  "approved_value": null
-}
-```
-
-Allowed match statuses: `matched`, `ambiguous`, `unmapped`, `unsupported`.
-
-Allowed approval statuses: `pending`, `approved`, `rejected`, `user_corrected`.
-
-Rules: a proposal is not approval; never fill a value that is pending, rejected, ambiguous, unmapped, or unsupported; user corrections apply only to the current run unless the user explicitly updates the master profile; confidence is advisory only.
 
 ## Milestone 6 mapping report (implemented, transient)
 
@@ -373,27 +323,6 @@ Persisted table `application_submissions` (SQLite, same file as `jobs`): `submis
 `manual_attested_count`. Partial UNIQUE index: one `submitting|submitted|submission_unknown` row per `application_key`.
 Never stored: form values, protected answers, credentials, cookies, HTML, screenshots.
 
-## Application run
-
-```json
-{
-  "run_id": "run_<id>",
-  "job_id": "job_<id>",
-  "state": "created",
-  "started_at": null,
-  "updated_at": null,
-  "discovered_fields": [],
-  "mapping_summary": {"matched": 0, "ambiguous": 0, "unmapped": 0, "unsupported": 0},
-  "verification_status": "not_started",
-  "user_submission_status": "not_reported",
-  "evidence_refs": []
-}
-```
-
-Rules: persist meaningful state changes with timestamp and reason; a crash, timeout, or interrupted run cannot be success; user-reported submission is not independent portal proof.
-
-*Superseded in shape by the Milestone 10 contracts below (2026-11-11); kept as history.*
-
 ## Milestone 10 application tracking contracts (implemented; persisted)
 
 Full lifecycle, hook behaviour and limits are in `architecture/application-tracking.md`. One run = one Milestone 8 execution
@@ -425,12 +354,28 @@ timestamps, workflow state, last reason, `technical_submission` read from the Mi
 `untracked_submissions[]` (Milestone 9 rows with no run) and `tracking_error`. Input `UserReportRequest`: `status` and `note`
 (at most 500 printable characters). Never stored or shown: form values, candidate data, paths, credentials, HTML.
 
-## Milestone 14 amendment (2026-11-25)
+## Workday page binding (M14)
 
 `CurrentPageReport.page_key` is an optional fixed observed Workday step marker;
 unknown/ambiguous/gated states return null. `ReviewView.page_label` is an optional
 human-readable step name. Review invalidation adds `page_changed`. The existing
 approval contract and HMAC stay intact; Workday's snapshot digest additionally
-binds the page structure/identity hash described in `workday.md`. No persisted
-schema or candidate profile fields change.
+binds the page structure/identity hash described in `workday.md`. Page reviews remain transient; M16 persists only the separate event metadata below.
 
+
+## Workday tracking contracts (M16)
+
+`WorkdayTracking` in `app/application_tracking/repository.py` uses the existing SQLite database, with separate tables from Greenhouse. `WorkdayEvent` in `app/application_tracking/workday.py` rejects extra fields. Persistence returns row dictionaries; no typed Workday run-view model is implemented.
+
+| Table | Columns and constraints |
+|---|---|
+| `workday_runs` | `run_id` UUID string primary key; `application_url` sanitized by `safe_url`; `state` CHECK-constrained to `active`, `closed`, `session_lost`, `interrupted`; UTC ISO `created_at`, `updated_at`; `user_report` CHECK-constrained to `not_reported`, `reported_submitted`, `reported_not_submitted`; nullable `reported_at` |
+| `workday_page_events` | `sequence` global autoincrement primary key; enforced `run_id` foreign key; UTC ISO `occurred_at`; `state`; nullable `page_key`, `review_id`; nonnegative `verified_count`, `manual_count` validated by the event model |
+
+Event states: `opened`, `inspection_ready`, `inspection_blocked`, `inspection_failed`, `review_ready`, `fill_started`, `fill_verified`, `fill_stopped`, `fill_uncertain`, `fill_refused`, `closed`, `session_lost`, `interrupted`. Event-state/page-key vocabulary is validated by Pydantic, not SQLite CHECK constraints. `page_key` is null or one of `applyFlowMyInfoPage`, `applyFlowMyExpPage`, `applyFlowPrimaryQuestionsPage`, `applyFlowVoluntaryDisclosuresPage`.
+
+Appending an event updates the run and inserts the event in one transaction; only active runs accept page events. Startup appends interruption for active runs. A user report updates only `user_report` and `reported_at`; it does not append a page event, change `updated_at`/session state, or establish technical submission. There is no Workday report note or report-change history; the last report replaces the earlier one.
+
+HTML routes: `GET /workday-applications`, `GET /workday-applications/{run_id}`, `POST /workday-applications/{run_id}/report`. POST accepts one URL-encoded `status` field only (body limit 1024 bytes), validates the three report values and rejects cross-origin requests. Success redirects 303; invalid input is 422, unknown run 404, storage failure 503. Views and redirects use `Cache-Control: no-store`; this is not a JSON API.
+
+Only posting URL, IDs, fixed markers, event states, timestamps, counts and manual report status persist. No field labels/values, filenames, candidate data, HTML, cookies or credentials. Tracking failure is surfaced, never a reason to retry a write. See [tracking SOP](application-tracking.md#workday-session-tracking-m16).

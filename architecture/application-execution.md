@@ -2,19 +2,14 @@
 
 ## Goal and scope
 
-**M15 integration note (2026-11-26):** current-page Workday text filling is a
-separate, partially implemented flow under [Workday SOP](workday.md). It reuses
-the locator/planner/executor/read-back helpers from this package but consumes
-the signed page-bound review in the existing discovery browser. The Greenhouse
-URL gate and the Milestone 8 service below still reject Workday artifacts.
-No Workday dropdown/date/upload support or submission is enabled by this note.
+Workday uses a separate current-page flow described in the [Workday SOP](workday.md), reusing shared helpers and a scoped widget adapter. Its signed review is consumed in the existing discovery browser. The Greenhouse URL gate and the execution service below reject Workday artifacts. Workday's implementation and live evidence are documented separately.
 
 Populate the supported fields of **one** Greenhouse application form from a verified Milestone 7 `ApprovalArtifact`,
 under direct user supervision, read every value back from the live page, report the outcome per field, and hand control
-back to the user. **JobCopilot never submits.** Authorized by the user on 2026-11-10; implemented the same day.
+back to the user. **This execution component never submits.** The separate Greenhouse submission workflow is described in [application-submission.md](application-submission.md).
 
 Out of scope (still prohibited): submitting, clicking any button, account creation, passwords, OTP, CAPTCHA handling,
-protected-demographic or work-authorization fields, comboboxes, date-year inputs, multi-page wizards, bulk or concurrent
+credential fields and any enabled restricted-category fields, comboboxes, date-year inputs, multi-page wizards, bulk or concurrent
 applications, LLM use, persistent browser sessions, persistent execution results, silent overwriting of existing values,
 uploads other than the one approved resume.
 

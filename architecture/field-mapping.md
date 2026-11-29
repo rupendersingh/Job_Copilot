@@ -8,13 +8,11 @@ preferred name and phone extension remain schema gaps. The observed question
 text/textarea controls are eligible. Current salary and relocation can use
 explicit source-derived exact reusable answers under the existing provenance,
 control compatibility and approval rules. Unsupported Workday widgets stay manual.
-See `workday.md` for source merge limits. This supersedes older address-gap text.
+Source enrichment preserves existing facts/answers, excludes credentials, retains unknown/AI provenance as unverified, and treats source instructions as inert data. The source is read-only. See the profile service and data contracts.
 
 M14 extension (authorized 2026-11-25): the verified Workday label `Given Name(s)`
 is an exact alias for the explicit `personal_information.first_name` fact. Existing
-Family Name/Email/Phone Number/City aliases are reused. Street address, postal code,
-local names and phone extension are explicit schema gaps; they stay manual rather
-than being derived. The profile schema is unchanged. Unsupported discovery controls
+Family Name/Email/Phone Number/City aliases are reused. Supplied optional address and postal fields also map through exact aliases. Local names and phone extension remain schema gaps and are never derived. Unsupported discovery controls
 remain unsupported even with a matching profile value. The shared mapper follows
 the current BLAST §17 category switch and credential rules. Per-page review and
 live structure binding are described in `workday.md` and `review-and-approval.md`.
@@ -266,6 +264,6 @@ result changes. Editing the alias registry or restricted rules therefore invalid
 - A lone checkbox labelled only "Yes" is `unmapped` because its question text is
   not in its label evidence.
 - Resume references are validated by the profile model only; file existence is
-  checked at upload time (Milestone 7).
+  checked during execution/upload preview (M8 or Workday M15), not by review alone.
 - The restricted registry is label-based and cannot catch a sensitive question
   whose label gives no hint; Milestone 7 human review is the backstop.

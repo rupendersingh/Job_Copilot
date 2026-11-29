@@ -77,9 +77,11 @@ def test_questionnaire_legend_and_dates_are_not_plain_text(page):
     authorization = [f for f in report.fields if f.label == "Are you legally authorized to work in this country?"]
     assert len(authorization) == 1
     assert authorization[0].discovery_status == "unsupported"
-    dates = [f for f in report.fields if "dateSection" in (f.element_id or "")]
-    assert len(dates) == 3
-    assert all(f.discovery_status == "unsupported" for f in dates)
+    dates = [f for f in report.fields if f.html_type == "workday-full-date"]
+    assert len(dates) == 1
+    assert dates[0].label == "What is your availability date?"
+    assert dates[0].discovery_status == "supported"
+    assert not any("dateSection" in (f.element_id or "") for f in report.fields)
 
 
 def test_disclosures_dropdowns_do_not_include_hidden_text_helpers(page):

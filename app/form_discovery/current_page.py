@@ -8,7 +8,7 @@ from pydantic import Field, field_validator
 
 from app.form_discovery.builder import build_report, failed_report, new_discovery_id
 from app.form_discovery.dom_scan import PRE_SCAN_WAIT_MS, _SCAN_SCRIPT, scan_page
-from app.form_discovery.models import DiscoveryReport, RawPageScan, _Strict
+from app.form_discovery.models import DiscoveryReport, DiscoverySummary, RawPageScan, _Strict
 
 
 def provider_for_url(url: str) -> Literal["greenhouse", "workday", "unknown"]:
@@ -76,4 +76,11 @@ def inspect_current_page(page: Page, opened_url: str, wait_ms: int = PRE_SCAN_WA
           .some(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'))""")
         if len(keys) == 1:
             page_key = keys[0]
+        if page_key == "applyFlowMyExpPage":
+            for field in report.fields:
+                if field.discovery_status != "informational" and field.html_type != "workday-resume":
+                    field.discovery_status = "unsupported"
+            report.summary = DiscoverySummary(**{
+                key: sum(field.discovery_status == key for field in report.fields)
+                for key in DiscoverySummary.model_fields})
     return CurrentPageReport(provider=provider, report=report, page_key=page_key)
